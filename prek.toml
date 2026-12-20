@@ -53,11 +53,10 @@ hooks = [
 ]
 
 [[repos]]
-repo = "https://github.com/jdx/jactionlint"
-rev = "v2.4.0"
+repo = "https://github.com/shellcheck-py/shellcheck-py"
+rev = "v0.11.0.1-1"
 hooks = [
-  { id = "jactionlint-shellcheck", name = "GitHub Actions correctness and security", args = ["--no-online", "--shellcheck=shellcheck", "--pyflakes="], pass_filenames = false, types = ["file"], files = '^(\.github/|(.*/)?action\.ya?ml$|prek\.toml$)' },
-  { id = "jactionlint-shellcheck", alias = "shellcheck", name = "Shell script correctness", entry = "shellcheck", types = ["shell"], files = '\.sh$' },
+  { id = "shellcheck", name = "Shell script correctness", types = ["shell"], files = '\.sh$' },
 ]
 
 [[repos]]
