@@ -183,6 +183,17 @@ moon run modules/cli/src/examples/spore --target native -- "$SPORE" replay "$CAS
 编译器版本、平台和 `/usr/bin/shasum -a 256` 的二进制探测。临时成品不是重放输入。
 `replay` 校验源码并使用显式选择的目标重新执行，不要求原生成器存在，也不执行记录中的命令。
 
+### Spore 归约
+
+对 `sample` 发现的分歧，用 `reduce ATTEMPT LIMIT` 指定原始尝试目录和 0–64 的候选预算。
+`inject SEED NODES OUTPUT` 可另建受控案例：仅替换成功且符合协议的 Rust 解释输出，
+原始 stdout 单独保留。命令使用相同的显式目标前缀，注入分歧仍返回 2，不计为真实发现。
+
+归约要求生成记录可精确恢复原程序与协议。先从原始观察核对分歧配置对，再重新执行以建立起点，
+每个提交的候选独立执行。`reduction.json` 保存在新起点目录，关联选中记录、尝试、成本、
+停止原因与独立确认。确认保持原分歧返回 0，否则为 3。用 `replay ATTEMPT` 可再次执行
+确认目录中的材料，无需生成器。导入的任意源码可比较和重放，但不能通过生成器归约。
+
 ## 任务配置
 
 `moonsmith run [--config FILE] [--set KEY=VALUE]...` 通过统一的

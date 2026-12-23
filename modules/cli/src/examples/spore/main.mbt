@@ -4,6 +4,7 @@ fn report(run : @app.SporeRun) -> Int32 {
     "case": run.directory,
     "attempt": run.attempt_directory,
     "comparison": run.attempt.comparison.to_json(),
+    "injected": run.attempt.injected,
   }
   println(record.stringify())
   match run.attempt.comparison {
@@ -58,11 +59,40 @@ async fn main {
       }
       status
     }
+    [binary, "inject", seed, nodes, base] => {
+      let (program, generation) = @model.synthesize(
+        @string.parse_int(seed),
+        max_nodes=@string.parse_int(nodes),
+      )
+      report(
+        @app.run_spore(
+          @spore_cli.identify(binary),
+          base,
+          program.emit(),
+          program.result,
+          generation~,
+          injected=true,
+        ),
+      )
+    }
+    [binary, "reduce", original, limit] => {
+      let progress = @app.reduce_spore(
+        @spore_cli.identify(binary),
+        original,
+        @string.parse_int(limit),
+      )
+      println(progress.to_json().stringify())
+      if progress.error is None && progress.confirmation is Some(Preserved) {
+        0
+      } else {
+        3
+      }
+    }
     [binary, "replay", directory] =>
       report(@app.replay_spore(@spore_cli.identify(binary), directory))
     _ =>
       fail(
-        "expected SPORE followed by run int|bool FILE OUTPUT, sample SEED COUNT NODES OUTPUT or replay CASE",
+        "expected SPORE followed by run int|bool FILE OUTPUT, sample SEED COUNT NODES OUTPUT, inject SEED NODES OUTPUT, reduce ATTEMPT LIMIT or replay CASE|ATTEMPT",
       )
   }
   @host.exit(code)

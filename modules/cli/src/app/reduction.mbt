@@ -25,9 +25,44 @@ async fn[P] drive_reduction(
   execute~ : async (P, String) -> DifferentialRun,
   material~ : (DifferentialRun) -> String raise,
 ) -> (DifferentialRun, @contracts.ReductionProgress) {
-  let original_material = material(original)
-  let started = @host.monotonic_ms()
   let mut result = original
+  let progress = search_reduction(
+    material(original),
+    original_cost,
+    limit,
+    predicate,
+    search~,
+    cost_model~,
+    cost~,
+    evaluate=(program, purpose) => {
+      let run = execute(program, purpose)
+      if execution_error(run) is Some(error) {
+        result = { ..result, save_error: Some(error), }
+        let stage = if purpose == "confirmation" {
+          "confirmation"
+        } else {
+          "candidate"
+        }
+        fail("\{stage} evidence at \{run.attempt_directory}: \{error}")
+      }
+      (material(run), assess(run))
+    },
+  )
+  (result, progress)
+}
+
+///|
+async fn[P] search_reduction(
+  original_material : String,
+  original_cost : @contracts.ReductionCost,
+  limit : Int32,
+  predicate : @contracts.FailurePredicate,
+  search~ : () -> Result[@engine.Reducer[P], @engine.ReductionStartError],
+  cost_model~ : String,
+  cost~ : (P) -> @contracts.ReductionCost,
+  evaluate~ : async (P, String) -> (String, @contracts.Assessment),
+) -> @contracts.ReductionProgress {
+  let started = @host.monotonic_ms()
   let mut record : @contracts.ReductionProgress = {
     original_attempt: original_material,
     cost_model,
@@ -50,18 +85,13 @@ async fn[P] drive_reduction(
     }
     while search.next() is Some(request) {
       record = { ..record, candidates: search.attempts(), }
-      let candidate = execute(
+      let (candidate, evidence) = evaluate(
         request.program,
         "reduction-\{request.id.attempt}",
       )
-      if execution_error(candidate) is Some(error) {
-        result = { ..result, save_error: Some(error), }
-        fail("candidate evidence at \{candidate.attempt_directory}: \{error}")
-      }
-      let evidence = assess(candidate)
       let accepted = search.observe(request.id, evidence)
       record.trials.push({
-        attempt: material(candidate),
+        attempt: candidate,
         cost: cost(request.program),
         status: @engine.match_failure(predicate, evidence),
         accepted,
@@ -71,7 +101,7 @@ async fn[P] drive_reduction(
           ..record,
           accepted: record.accepted + 1,
           best_cost: cost(search.result()),
-          best_attempt: material(candidate),
+          best_attempt: candidate,
         }
       }
     }
@@ -85,24 +115,11 @@ async fn[P] drive_reduction(
         None => "not stopped"
       },
     }
-    let confirmation = execute(search.result(), "confirmation")
+    let (confirmation, evidence) = evaluate(search.result(), "confirmation")
     record = {
       ..record,
-      confirmation_attempt: if execution_error(confirmation) is None {
-        Some(material(confirmation))
-      } else {
-        None
-      },
-    }
-    if execution_error(confirmation) is Some(error) {
-      result = { ..result, save_error: Some(error), }
-      fail(
-        "confirmation evidence at \{confirmation.attempt_directory}: \{error}",
-      )
-    }
-    record = {
-      ..record,
-      confirmation: Some(@engine.match_failure(predicate, assess(confirmation))),
+      confirmation_attempt: Some(confirmation),
+      confirmation: Some(@engine.match_failure(predicate, evidence)),
     }
   } catch {
     error =>
@@ -112,7 +129,7 @@ async fn[P] drive_reduction(
         error: Some(error.to_string()),
       }
   }
-  (result, { ..record, elapsed_ms: @host.monotonic_ms() - started, })
+  { ..record, elapsed_ms: @host.monotonic_ms() - started, }
 }
 
 ///|

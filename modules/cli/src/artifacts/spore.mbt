@@ -17,3 +17,45 @@ pub async fn load_spore(directory : String) -> @contracts.SourceCase {
   verify_materials(directory, [("original.sp", case.source)])
   case
 }
+
+///|
+pub async fn load_spore_attempt(
+  input : String,
+) -> (String, @contracts.SourceCase, @contracts.DifferentialAttempt) {
+  let directory = @host.canonical("\{input}/../..")
+  guard @host.canonical("\{input}/..") == "\{directory}/attempts" else {
+    fail("not a Spore attempt directory")
+  }
+  let case = load_spore(directory)
+  let attempt : @contracts.DifferentialAttempt = @json.from_json(
+    @json.parse(@host.read_text("\{input}/attempt.json")),
+  )
+  guard attempt.format_version == case.format_version &&
+    attempt.result_protocol == case.result_protocol &&
+    attempt.configurations == case.configurations &&
+    attempt.injected == case.injected &&
+    @host.read_text("\{input}/main.sp") == attempt.source else {
+    fail("Spore attempt does not match saved material")
+  }
+  (directory, case, attempt)
+}
+
+///|
+pub async fn save_spore_reduction(
+  selected : String,
+  first : String,
+  second : String,
+  progress : @contracts.ReductionProgress,
+) -> Unit {
+  let record : Json = {
+    "format_version": 4,
+    "selected_attempt": selected,
+    "first_configuration": first,
+    "second_configuration": second,
+    "progress": progress.to_json(),
+  }
+  @host.write_new(
+    "\{progress.original_attempt}/reduction.json",
+    record.stringify(),
+  )
+}
