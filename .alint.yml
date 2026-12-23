@@ -48,6 +48,11 @@ rules:
     paths: modules/cli/src/toolchains/moon/moon.pkg
     level: error
 
+  - id: required-spore-toolchain-package
+    kind: file_exists
+    paths: modules/cli/src/toolchains/spore/moon.pkg
+    level: error
+
   - id: required-artifacts-package
     kind: file_exists
     paths: modules/cli/src/artifacts/moon.pkg

@@ -155,6 +155,29 @@ stdout/stderr 按 UTF-8 文本保存，无效编码使用替换字符，记录�
 结果。受控注入和真实编译器异常分别标识。
 执行检查的方法见[贡献指南](../../CONTRIBUTING.md#变更与验证)。
 
+## Spore 实验入口
+
+在本仓库工作区用 `moon run modules/cli/src/examples/spore --target native --` 加以下参数，
+或对其编译成品传入相同参数。它与已安装的 `moonsmith` 命令分开；需要显式给出可信的
+Spore 可执行文件路径，不从案例或环境自动选择编译器。
+
+```shell
+moon run modules/cli/src/examples/spore --target native -- "$SPORE" run int main.sp runs/spore
+moon run modules/cli/src/examples/spore --target native -- "$SPORE" replay "$CASE"
+```
+
+首个参数是实验入口接收的编译器路径。`run` 接受 `int` 或 `bool`，文件应为可信的单文件
+纯计算程序。入口逐行输出 JSON，含案例目录、尝试目录和比较结果。退出码 0 表示完整且一致，
+2 表示有效输出不同，3 表示证据不完整。存储或身份探测失败会报错，不报告比较成功。
+
+`spore-native` 运行 `build` 后执行临时成品，`spore-interp-rust` 运行 `check` 后执行
+`run --interpret`。每次前置操作限时 30 秒，执行限时 2 秒，每条输出流限制 65,536 字节。
+前置失败不执行该配置，另一配置仍保留自己的证据。进程预算不是沙箱。
+
+版本 4 保存 `original.sp`、协议与计划；每次尝试独立保存 `main.sp`、命令、原始输出、报告、
+编译器版本、平台和 `/usr/bin/shasum -a 256` 的二进制探测。临时成品不是重放输入。
+`replay` 校验源码并使用显式选择的目标重新执行，不要求原生成器存在，也不执行记录中的命令。
+
 ## 任务配置
 
 `moonsmith run [--config FILE] [--set KEY=VALUE]...` 通过统一的

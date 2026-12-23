@@ -29,6 +29,10 @@
 执行记录保存当前工具链和平台探测的 `ProcessEvidence`、各配置的原始观察及 `Comparison`。
 版本 2 的重执行使用保存材料，不要求仍能运行当时的生成器，也不转换旧参考结论。
 
+独立源码使用版本 4 的 `SourceCase`，以语言标识、源码、配置、预算和结果协议确定执行输入，
+仅在生成时附带 `GenerationRecord`。对应的 `DifferentialAttempt` 也标记为版本 4。
+Spore 的单文件案例不包含 MoonBit 构建清单，不改写版本 1、2 或 3 的记录。
+
 `DifferentialReduction` 是独立的版本 3 归约摘要，关联原始尝试、固定配置对、候选预算及计数、
 最佳结果和独立确认尝试。`cost_model` 说明成本定义，`original_cost` 与 `best_cost` 保存
 `ReductionCost` 的节点数、整数常量量级与源码字节数；顺序及计算语义由语言适配器解释。

@@ -1,0 +1,11 @@
+import {
+  "zrr1999/moonsmith/app",
+  "zrr1999/moonsmith-spore" @model,
+  "zrr1999/moonsmith/host",
+  "zrr1999/moonsmith/toolchains/spore" @spore_cli,
+  "moonbitlang/async",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "native"

@@ -4,6 +4,8 @@ import {
   "zrr1999/moonsmith-moonbit" @moonbit,
   "zrr1999/moonsmith/host",
   "zrr1999/moonsmith/toolchains/moon",
+  "zrr1999/moonsmith-spore" @spore,
+  "zrr1999/moonsmith/toolchains/spore" @spore_cli,
   "zrr1999/moonsmith/artifacts",
   "zrr1999/moonsmith/report",
   "moonbit-community/toml",
