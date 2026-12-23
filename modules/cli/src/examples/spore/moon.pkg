@@ -4,6 +4,7 @@ import {
   "zrr1999/moonsmith/host",
   "zrr1999/moonsmith/toolchains/spore" @spore_cli,
   "moonbitlang/async",
+  "moonbitlang/core/string",
 }
 
 pkgtype(kind: "executable")
