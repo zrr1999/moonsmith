@@ -32,8 +32,7 @@ jobs:
         uses: zendev-lab/zendev/actions/validate-body@66d020624b6d3e318c3e5c26acab29458998b74d # v0.6.0
         with:
           body: ${{ github.event.pull_request.body }}
-  # A skipped required check counts as a pass. always() keeps this job running
-  # when a dependency fails, so the ruleset sees the result below.
+  # always() keeps this job running when a dependency fails, and the action below rejects failure, cancelled, and unexpected skipped.
   required:
     name: All Required Checks Passed (Policy)
     needs: [pr-message]
@@ -41,7 +40,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Validate job results
-        env:
-          FAILED: ${{ contains(needs.*.result, 'failure') }}
-        run: '[[ "$FAILED" != "true" ]]'
+      - name: Require PR policy checks
+        uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+        with:
+          jobs: ${{ toJSON(needs) }}

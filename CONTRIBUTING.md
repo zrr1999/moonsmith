@@ -2,49 +2,47 @@
 
 ## 开发准备
 
-工具链要求见 [README](README.md#安装)。确认 `moon` 在 `PATH` 中后，在仓库根目录运行 `just install`，刷新包索引并安装 `pre-commit` 与 `commit-msg` hooks。第三方依赖使用正式发布版本；固定提交必须对应正式 release，不能用开发分支、私有补丁或旁路脚本替代缺失的上游能力。规范确需调整时，先说明原因和影响并取得维护者同意。
+工具链要求见 [README](README.md#安装)。确认 `moon` 在 `PATH` 中后，在仓库根目录运行 `mise install && mise run install`，安装锁定工具、刷新包索引并安装 `pre-commit` 与 `commit-msg` hooks。第三方依赖使用正式发布版本；固定提交必须对应正式 release，不能用开发分支、私有补丁或旁路脚本替代缺失的上游能力。规范确需调整时，先说明原因和影响并取得维护者同意。
 
 ## 常用命令
 
 | 命令 | 作用 |
 | --- | --- |
-| `just install` | 准备依赖索引和 Git hooks |
-| `just format` | 格式化 justfile 与 MoonBit 源码 |
-| `just check` | 运行统一静态检查，通过独立的 prek 工具环境执行 |
-| `just build` | 构建全部模块及 native 可执行入口 |
-| `just test` | 运行单元测试与真实工具链集成测试 |
-| `just coverage` | 运行相同测试和归约演示，生成 MoonBit 原生 Cobertura 覆盖率 |
-| `just benchmark` | 对固定种子的生成与归约候选运行原生性能基准 |
-| `just build-historical` | 用开发工具链构建历史编译器异常检查程序与 CLI |
-| `just test-historical-guard` | 验证历史检查拒绝当前开发工具链 |
-| `just test-historical` | 把 moon 安装目录传给预构建检查程序，核对该目录中的 moonc |
-| `just test-compiler` | 用 `execution.toolchains` 指定 moon 安装目录，运行已经构建的 MoonSmith |
-| `just docs` | 严格构建文档站 |
-| `just docs serve` | 在本机预览文档站 |
+| `mise run install` | 准备依赖索引和 Git hooks |
+| `mise run format` | 格式化 MoonBit 源码 |
+| `mise run check` | 运行统一静态检查，通过独立的 prek 工具环境执行 |
+| `mise run build` | 构建全部模块及 native 可执行入口 |
+| `mise run test` | 运行单元测试与真实工具链集成测试 |
+| `mise run coverage` | 运行相同测试和归约演示，生成 MoonBit 原生 Cobertura 覆盖率 |
+| `mise run benchmark` | 对固定种子的生成与归约候选运行原生性能基准 |
+| `mise run build-historical` | 用开发工具链构建历史编译器异常检查程序与 CLI |
+| `mise run test-historical-guard` | 验证历史检查拒绝当前开发工具链 |
+| `mise run test-historical` | 把 moon 安装目录传给预构建检查程序，核对该目录中的 moonc |
+| `mise run test-compiler` | 用 `execution.toolchains` 指定 moon 安装目录，运行已经构建的 MoonSmith |
+| `mise run docs` | 严格构建文档站 |
+| `mise run docs serve` | 在本机预览文档站 |
 
-命令行使用与实际入口验证见 [README](README.md#使用)。检查工具、版本和适用范围统一维护在 [prek.toml](prek.toml)，本地和 CI 使用同一门禁；不得为交付跳过或降低检查。新增文件需纳入 Git 索引后才能被 `--all-files` 检查；未准备暂存时可使用 `git add --intent-to-add <文件>`，或运行 `uvx prek run --files <文件>`。
+命令行使用与实际入口验证见 [README](README.md#使用)。开发与 CI 工具版本统一锁定在 [mise.toml](mise.toml) 与 `mise.lock`，hooks 定义在 [prek.toml](prek.toml)，本地和 CI 使用同一门禁；不得为交付跳过或降低检查。新增文件需纳入 Git 索引后才能被 `--all-files` 检查；未准备暂存时可使用 `git add --intent-to-add <文件>`，或运行 `mise exec -- prek run --files <文件>`。
 
-覆盖率和性能报告写入 `.artifacts/quality/`。PR 通过[测试工作流](.github/workflows/ci-tests.yml) 在 Linux 和 macOS 各运行一次行为测试，Linux 同时采集原生覆盖率并上传到 Codecov。[静态 CI](.github/workflows/ci-static-checks.yml) 在指向 `main` 的 PR 和 `main` 分支推送时运行 CodeQL。测试、静态检查、PR policy 和持续评估各有一个 `required` job，名称是 `All Required Checks Passed` 加括号中的短名。它使用 `always()` 汇总本文件的上游 job，任一结果为 `failure` 时失败。分支规则要求 `All Required Checks Passed (Tests)`、`All Required Checks Passed (Static Checks)` 和 `All Required Checks Passed (Policy)`。[持续评估工作流](.github/workflows/ce-quality.yml) 独立维护每周性能、外部链接、完整 Git 历史密钥扫描和在线审计，也可手动触发，具体低频检查命令保留在对应 job。本地 hooks 检查仓库内链接和锚点。严格在线 workflow 审计仅由受信任主分支的 CE 执行，查询失败或跳过视为失败。
+覆盖率和性能报告写入 `.artifacts/quality/`。PR 通过[测试工作流](.github/workflows/ci-tests.yml) 在 Linux 和 macOS 各运行一次行为测试，Linux 同时采集原生覆盖率并上传到 Codecov。[静态 CI](.github/workflows/ci-static-checks.yml) 在指向 `main` 的 PR 和 `main` 分支推送时运行 CodeQL。测试、静态检查、PR policy 和持续评估各有一个 `required` job，名称是 `All Required Checks Passed` 加括号中的短名。它使用 `always()` 配合 `re-actors/alls-green` 汇总本文件的上游 job，拒绝任何 `failure`、`cancelled` 及未显式放行的 `skipped`（仅在特定触发条件下放行 `merge_group` 的 `codeql` 和非 `main` 分支的 `workflow-audit`）。分支规则要求 `All Required Checks Passed (Tests)`、`All Required Checks Passed (Static Checks)` 和 `All Required Checks Passed (Policy)`。[持续评估工作流](.github/workflows/ce-quality.yml) 独立维护每周性能、外部链接、完整 Git 历史密钥扫描和在线审计，也可手动触发，具体低频检查命令保留在对应 job。本地 hooks 检查仓库内链接和锚点。严格在线 workflow 审计仅由受信任主分支的 CE 执行，查询失败或跳过视为失败。
 
-ShellCheck、Lychee 和 Vale 使用上游正式发布的 hooks；GitHub Actions 工作流离线检查由 CI 中的官方 `jdx/arbitre` Action 负责，
-安全规则继续由 prek 中的 Zizmor 检查。ast-grep 的固定版本尚未提供官方 hook；
-它与 MoonBit 命令保留本地入口。
+ShellCheck 和 Vale 使用上游正式发布的 hooks；ast-grep、gitleaks 和 lychee 由 [mise.toml](mise.toml) 锁定版本并通过 `prek.toml` 的本地系统入口运行；GitHub Actions 工作流离线检查由 CI 中的官方 `jdx/arbitre` Action 负责，安全规则继续由 prek 中的 Zizmor 检查。MoonBit 命令继续由 `mise run` 与 `prek.toml` 统一调用。
 
-仓库不使用 `scripts/` 目录，prek 拒绝该目录下的文件。开发命令保留在 `justfile`，直接调用上游工具；
-CI 专用的共享步骤使用 `.github/actions/` 中的本地 Action。
+仓库不使用 `scripts/` 目录，prek 拒绝该目录下的文件。开发命令保留在 [mise.toml](mise.toml)，直接调用上游工具；
+CI 专用的共享步骤使用 `.github/actions/` 中的本地 Action（`setup-tools`、`setup-moonbit` 和 `check-installed`）。
 
 MoonBit 源码由官方格式器、类型检查器、测试、覆盖率和基准运行器检查。SonarQube Cloud 与 CodeQL 分析它们支持的 GitHub Actions 和 C 时钟适配层；这些结果不代表 MoonBit 源码分析。ast-grep 的时钟规则有正反例，模块依赖边界继续由 alint 检查。当前 Semgrep、OSV、jscpd、Lizard 和变异工具不支持本仓库的 MoonBit 源码或依赖格式；CodSpeed 尚无可用的正式 MoonBit 集成，因此性能采集保留原生报告，不将未执行的扫描记为通过。
 
 ## 变更与验证
 
 日常检查、构建和测试使用 MoonBit 与 core `0.10.18+6c83a7f62`。历史构建异常单独验证：先用该版本执行
-`just build-historical` 和 `just test-historical-guard`，再把 `0.10.14+7d59c7ec9` 的安装目录传给预构建检查程序。
+`mise run build-historical` 和 `mise run test-historical-guard`，再把 `0.10.14+7d59c7ec9` 的安装目录传给预构建检查程序。
 检查程序核对被测编译器版本，验证种子 1272、3745、6968 的自动归约、独立确认和重放，并保存完整材料；
 CLI 检查同时验证构建异常仍返回比较未完成的退出码 `3`。
 覆盖率只来自开发工具链上的单元测试，不运行被测 moonc。MoonSmith 用 `0.10.18` 构建完成后，再分别调用 `0.10.14+7d59c7ec9` 和 `0.10.11+6ff76a5f9`。其中 `0.10.14` 仍核对三例构建异常的归约、确认和重放。
 新编译器修复历史问题时，不需要维持旧异常来通过日常测试。
 
-- 文档变更运行 `just check`；`docs/`、文档站配置或 MoonBit lexer 变更再运行 `just docs`。实现变更另运行 `just build`、`just test` 及相关行为测试。
+- 文档变更运行 `mise run check`；`docs/`、文档站配置或 MoonBit lexer 变更再运行 `mise run docs`。实现变更另运行 `mise run build`、`mise run test` 及相关行为测试。
 - 命令行入口变更通过实际入口验证。测试应观察对外结果和真实失败边界，不能只检查内部调用。
 - 模块、依赖或打包规则变更按 [FP-0001](fps/FP-0001-workspace-modules.md#验证)进行专项验收。
 - 实现与所属文档同步更新，记录实际执行的检查、结果和未验证范围。区分设计目标、已有能力
