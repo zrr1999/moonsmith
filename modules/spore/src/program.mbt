@@ -123,7 +123,7 @@ fn Expr::source(self : Expr) -> String {
     Var(id) => "x\{id}"
     Binary(op, lhs, rhs) => "(\{lhs.source()} \{op.source()} \{rhs.source()})"
     Branch(condition, yes, no) =>
-      "(if \{condition.source()} { \{yes.source()} } else { \{no.source()} })"
+      "(if (\{condition.source()}) { \{yes.source()} } else { \{no.source()} })"
     Let(id, value, body) =>
       "{ let x\{id} = \{value.source()}; \{body.source()} }"
     Lambda(id, ty, body) => "((x\{id}: \{ty.source()}) => \{body.source()})"

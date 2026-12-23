@@ -13,13 +13,42 @@ test "closures capture outer names, including across type-changing shadowing" {
   @debug.assert_eq(p.result, Int)
   @debug.assert_eq(
     p.emit(),
-    "fn main() -> Int { { let x0 = 50; { let x1 = ((x2: Int) => (x0 - x2)); { let x0 = true; (if x0 { x1(8) } else { 0 }) } } } }\n",
+    "fn main() -> Int { { let x0 = 50; { let x1 = ((x2: Int) => (x0 - x2)); { let x0 = true; (if (x0) { x1(8) } else { 0 }) } } } }\n",
   )
   let higher : Expr = Call(
     Lambda(0, Arrow(Int, Bool), Call(Var(0), Num(-18446744073709551617N))),
     Lambda(1, Int, Binary(Less, Var(1), Num(0N))),
   )
-  @debug.assert_eq(higher.check().unwrap().result, Bool)
+  let predicate = higher.check().unwrap()
+  @debug.assert_eq(predicate.result, Bool)
+  @debug.assert_eq(
+    predicate.emit(),
+    "fn main() -> Bool { ((x0: (Int -> Bool)) => x0((-18446744073709551617)))(((x1: Int) => (x1 < 0))) }\n",
+  )
+}
+
+///|
+test "a block in condition position cannot be parsed as the first branch" {
+  let expr : Expr = Branch(
+    Let(0, Num(2N), Binary(Equal, Var(0), Num(2N))),
+    Binary(Mul, Num(6N), Num(7N)),
+    Binary(Add, Num(1N), Num(2N)),
+  )
+  @debug.assert_eq(
+    expr.check().unwrap().emit(),
+    "fn main() -> Int { (if ({ let x0 = 2; (x0 == 2) }) { (6 * 7) } else { (1 + 2) }) }\n",
+  )
+}
+
+///|
+test "saved scalar protocols select distinct decoders, never a function result" {
+  for ty in [Ty::Int, Bool] {
+    @debug.assert_eq(parse_protocol(ty.protocol().unwrap()), Some(ty))
+  }
+  let function = Ty::Arrow(Int, Int)
+  @debug.assert_eq(function.protocol(), None)
+  @debug.assert_eq(function.normalize_output("1\n"), None)
+  @debug.assert_eq(Ty::Bool.normalize_output("true\n"), Some("true\n"))
 }
 
 ///|
