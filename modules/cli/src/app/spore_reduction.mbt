@@ -20,6 +20,7 @@ pub async fn reduce_spore(
   let (program, generation) = @spore.synthesize(
     record.seed,
     max_nodes=record.max_nodes,
+    generator=@spore.parse_generator(record.generator),
   )
   let observer = target.revision is Some(_)
   guard generation == record &&

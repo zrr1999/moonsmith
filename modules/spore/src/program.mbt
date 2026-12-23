@@ -21,11 +21,26 @@ pub(all) enum Op {
 }
 
 ///|
+pub(all) enum Division {
+  Quotient
+  Remainder
+}
+
+///|
+pub(all) enum DivisorGuard {
+  ZeroPattern
+  NamedCondition
+  TupleBinding
+  GuardedArm
+}
+
+///|
 pub(all) enum Expr {
   Num(@bigint.BigInt)
   Flag(Bool)
   Var(Int32)
   Binary(Op, Expr, Expr)
+  DivOr(DivisorGuard, Division, Expr, Expr, Expr)
   Branch(Expr, Expr, Expr)
   Let(Int32, Expr, Expr)
   Lambda(Int32, Ty, Expr)
@@ -52,6 +67,14 @@ fn Expr::infer(self : Expr, scope : Map[Int32, Ty]) -> Ty? {
         Add | Sub | Mul => Some(Int)
         Less | Equal => Some(Bool)
       }
+    }
+    DivOr(_, _, numerator, divisor, fallback) => {
+      guard numerator.infer(scope) == Some(Int) &&
+        divisor.infer(scope) == Some(Int) &&
+        fallback.infer(scope) == Some(Int) else {
+        return None
+      }
+      Some(Int)
     }
     Branch(condition, yes, no) => {
       guard condition.infer(scope) == Some(Bool) else { return None }
@@ -122,6 +145,25 @@ fn Expr::source(self : Expr) -> String {
     Flag(b) => b.to_string()
     Var(id) => "x\{id}"
     Binary(op, lhs, rhs) => "(\{lhs.source()} \{op.source()} \{rhs.source()})"
+    DivOr(form, op, numerator, divisor, fallback) => {
+      let sign = match op {
+        Quotient => "/"
+        Remainder => "%"
+      }
+      let n = numerator.source()
+      let zero = fallback.source()
+      let body = match form {
+        ZeroPattern => "if 0 = d { \{zero} } else { \{n} \{sign} d }"
+        NamedCondition =>
+          "if h: Int.is_nonzero(d) { \{n} \{sign} d } else { \{zero} }"
+        TupleBinding =>
+          "if (let v = d, Int.is_nonzero(v)) { \{n} \{sign} v } else { \{zero} }"
+        GuardedArm =>
+          "match d { let v when Int.is_nonzero(v) => \{n} \{sign} v, _ => \{zero} }"
+      }
+      // Check the proof against a neutral parameter, even for a closed zero argument.
+      "((d: Int) => (\{body}))(\{divisor.source()})"
+    }
     Branch(condition, yes, no) =>
       "(if (\{condition.source()}) { \{yes.source()} } else { \{no.source()} })"
     Let(id, value, body) =>

@@ -67,6 +67,44 @@ async test "batches keep every seed and incomplete observations cannot mask a di
 }
 
 ///|
+async test "a guarded sample records its generator and reduction restores it" {
+  let base = @fs.tmpdir(prefix="spore-guards")
+  defer @host.remove_tree(base)
+  let binary = fixture(base)
+  let out = "\{base}/cases"
+  let generator = "spore-guards-v1"
+  for
+    args in [
+      [binary, "sample", "0", "1", "3", out, generator],
+      [binary, "sample", "0", "1", "4", out, "unknown"],
+      [binary, "inject", "0", "4", out, generator, "extra"],
+    ] {
+    @debug.assert_eq(cli(args[:]), 1)
+  }
+  assert_false(@host.exists(out))
+  @debug.assert_eq(cli([binary, "sample", "0", "1", "4", out, generator]), 0)
+  guard @host.list_directory(out) is [name] else { fail("missing sample") }
+  let saved = @artifacts.load_spore("\{out}/\{name}")
+  @debug.assert_eq(saved.generation.unwrap().generator, generator)
+  let fault = "\{base}/fault"
+  @debug.assert_eq(cli([binary, "inject", "0", "4", fault, generator]), 2)
+  guard @host.list_directory(fault) is [id] else { fail("missing injection") }
+  let directory = "\{fault}/\{id}"
+  let case = @artifacts.load_spore(directory)
+  @debug.assert_eq(case.source, saved.source)
+  guard @host.list_directory("\{directory}/attempts") is [run] else {
+    fail("missing original attempt")
+  }
+  let original = "\{directory}/attempts/\{run}"
+  @debug.assert_eq(cli([binary, "reduce", original, "4"]), 0)
+  let wrong = { ..case.generation.unwrap(), generator: "spore-scalar-v1", }
+  let stale = { ..case, generation: Some(wrong), }
+  @fs.write_file("\{directory}/case.json", stale.to_json().stringify())
+  @debug.assert_eq(cli([binary, "reduce", original, "4"]), 1)
+  @debug.assert_eq(cli([binary, "replay", original]), 2)
+}
+
+///|
 async test "the injection command distinguishes confirmed reduction from invalid material" {
   let base = @fs.tmpdir(prefix="spore-reduce")
   defer @host.remove_tree(base)

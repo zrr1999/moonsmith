@@ -35,6 +35,15 @@ test-spore:
     moon build modules/cli/src/examples/spore --target native --deny-warn --output-json > "$root/build.jsonl"
     tool=$(jq -er 'select(."$message_type" == "artifact" and .package == "zrr1999/moonsmith/examples/spore") | .path' "$root/build.jsonl")
     "$tool" "$compiler" regress cases/spore "$root" | tee "$root/fixed.jsonl"
+    "$tool" "$compiler" regress cases/spore-patterns "$root" | tee "$root/patterns.jsonl"
+    "$tool" "$compiler" sample 0 12 48 "$root" spore-guards-v1 | tee "$root/guards.jsonl"
+    # Both backends could agree on a misprinted guard or operator.
+    for example in 0:-3 6:-126 7:7 11:-1; do
+      attempt=$(jq -esr --argjson seed "${example%:*}" 'select(length == 12) | .[$seed].attempt' "$root/guards.jsonl")
+      jq -e --arg expected "${example#*:}"$'\n' '
+        [.observations[] | select(.phase == "Execute") | .output.stdout] == [$expected, $expected]
+      ' "$attempt/attempt.json" >/dev/null
+    done
     "$tool" "$compiler" sample 0 8 48 "$root" | tee "$root/generated.jsonl"
     first=$(jq -esr 'select(length == 8) | .[0].case' "$root/generated.jsonl")
     "$tool" "$compiler" replay "$first" | tee "$root/replay.jsonl"

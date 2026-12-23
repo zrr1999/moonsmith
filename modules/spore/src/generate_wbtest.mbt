@@ -6,6 +6,7 @@ test "generation is repeatable, type checked and bounded even at the smallest bu
       let (again, replay) = synthesize(seed, max_nodes~)
       @debug.assert_eq(again.emit(), program.emit())
       @debug.assert_eq(record, replay)
+      @debug.assert_eq(record.generator, "spore-scalar-v1")
       @debug.assert_eq(record.seed, seed)
       @debug.assert_eq(record.max_nodes, max_nodes)
       assert_true(record.nodes >= 1 && record.nodes <= max_nodes)
@@ -48,4 +49,32 @@ test "fixed streams exercise higher order calls, captured shadowing and wide int
   }
   assert_true(higher && shadowed && wide && boolean)
   @debug.assert_eq(sources.length(), 128)
+}
+
+///|
+test "guarded seeds reproduce nested integer division within the recorded budget" {
+  let mut nested = false
+  for max_nodes in [4, 5, 6, 7, 8, 48, 96] {
+    for seed = -32; seed < 32; seed = seed + 1 {
+      let (program, record) = synthesize(seed, max_nodes~, generator=GuardsV1)
+      @debug.assert_eq(record.generator, "spore-guards-v1")
+      @debug.assert_eq(program.result, Int)
+      assert_true(program.body is DivOr(_, _, _, _, _))
+      assert_true(record.nodes >= 4 && record.nodes <= max_nodes)
+      if max_nodes == 4 {
+        @debug.assert_eq(record.depth, 1)
+      }
+      if program.body is DivOr(_, _, DivOr(_, _, _, _, _), _, _) {
+        nested = true
+      }
+      let (again, saved) = synthesize(
+        record.seed,
+        max_nodes=record.max_nodes,
+        generator=parse_generator(record.generator),
+      )
+      @debug.assert_eq(saved, record)
+      @debug.assert_eq(again.emit(), program.emit())
+    }
+  }
+  assert_true(nested)
 }
