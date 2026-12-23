@@ -4,13 +4,14 @@
 
 ## 架构
 
-四个独立模块通过 `moon.work` 组成工作区：
+五个独立模块通过 `moon.work` 组成工作区：
 
 | 模块目录 | 职责 |
 | --- | --- |
 | `modules/contracts` | 共享数据契约 |
 | `modules/engine` | 结果判定与通用归约，不依赖具体语言 |
 | `modules/moonbit` | MoonBit 程序模型、模板生成、合法性检查、归约候选与观察协议 |
+| `modules/spore` | Spore 纯计算程序模型、类型检查与观察协议 |
 | `modules/cli` | 命令行、编译执行、案例存储与重放 |
 
 流程：自动组合模板 → 按类型与作用域补全 → 多配置执行 → 差分比较 → 保存原例 → 归约分歧 → 确认与重放。
@@ -103,4 +104,4 @@ moon run modules/cli/src/cmd/moonsmith --target native --deny-warn -- replay run
 | [长期路线图](ROADMAP.md) | MoonSmith 向 SemaForge 渐进提取的目标、依赖与推进门槛 |
 | [贡献指南](CONTRIBUTING.md) | 开发流程、检查入口、文档分工与交付约定 |
 | [文档站](docs/documentation.md) | `docs/` 的 Zensical 站点、MoonBit 代码块着色与 Cloudflare 托管 |
-| [Contracts](modules/contracts/README.md)、[Engine](modules/engine/README.md)、[MoonBit](modules/moonbit/README.md)、[CLI](modules/cli/README.md) | 各模块现有 API、使用方式与实现限制 |
+| [Contracts](modules/contracts/README.md)、[Engine](modules/engine/README.md)、[MoonBit](modules/moonbit/README.md)、[Spore](modules/spore/README.md)、[CLI](modules/cli/README.md) | 各模块现有 API、使用方式与实现限制 |

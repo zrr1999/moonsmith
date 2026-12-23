@@ -43,7 +43,7 @@ jobs:
         run: |
           version=$(sed -nE 's/^version[[:space:]]*=[[:space:]]*"([^"]+)"[[:space:]]*$/\1/p' modules/cli/moon.mod)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          for module in contracts engine moonbit cli; do
+          for module in contracts engine moonbit spore cli; do
             module_version=$(sed -nE 's/^version[[:space:]]*=[[:space:]]*"([^"]+)"[[:space:]]*$/\1/p' "modules/$module/moon.mod")
             test "$module_version" = "$version"
           done
@@ -137,7 +137,7 @@ jobs:
           moon work sync
           git diff --exit-code -- modules
           mkdir -p .artifacts/acceptance "$PACKAGE_ROOT/modules"
-          for module in contracts engine moonbit cli; do
+          for module in contracts engine moonbit spore cli; do
             moon -C "modules/$module" package --list | tee ".artifacts/acceptance/package-$module.log"
             name=$(sed -nE 's/^name[[:space:]]*=[[:space:]]*"([^"]+)"[[:space:]]*$/\1/p' "modules/$module/moon.mod")
             version=$(sed -nE 's/^version[[:space:]]*=[[:space:]]*"([^"]+)"[[:space:]]*$/\1/p' "modules/$module/moon.mod")
@@ -263,7 +263,7 @@ jobs:
           umask 077
           trap 'rm -f "$credential"' EXIT
           printf '%s\n' "$MOONCAKES_CREDENTIALS" > "$credential"
-          for module in contracts engine moonbit cli; do
+          for module in contracts engine moonbit spore cli; do
             moon update
             moon -C "modules/$module" publish
           done
@@ -331,12 +331,13 @@ jobs:
           cp -R examples/library "$DISTRIBUTION_ROOT/consumer"
           cd "$DISTRIBUTION_ROOT"
           moon -C consumer update
-          for name in zrr1999/moonsmith-contracts zrr1999/moonsmith-engine zrr1999/moonsmith-moonbit; do
+          libraries=(zrr1999/moonsmith-{contracts,engine,moonbit,spore})
+          for name in "${libraries[@]}"; do
             moon -C consumer add --upgrade "$name@$version"
           done
           moon -C consumer run . --target native --deny-warn
           moon -C consumer tree --json > dependencies.json
-          for name in zrr1999/moonsmith-contracts zrr1999/moonsmith-engine zrr1999/moonsmith-moonbit; do
+          for name in "${libraries[@]}"; do
             jq -e --arg name "$name" --arg version "$version" \
               '[.modules[] | select(.name == $name)] | length == 1 and
                 .[0].version == $version and .[0].source.kind == "registry"' dependencies.json
