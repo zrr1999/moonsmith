@@ -14,9 +14,8 @@ fn report(run : @app.SporeRun) -> Int32 {
 }
 
 ///|
-async fn main {
-  let args = @host.arguments()
-  let code = match args[1:] {
+async fn dispatch(args : ArrayView[String]) -> Int32 {
+  match args {
     [binary, "run", result, input, base] => {
       let ty = match result {
         "int" => @model.Int
@@ -65,5 +64,20 @@ async fn main {
         "expected SPORE followed by run int|bool FILE OUTPUT, sample SEED COUNT NODES OUTPUT or replay CASE",
       )
   }
-  @host.exit(code)
+}
+
+///|
+async fn cli(args : ArrayView[String]) -> Int32 {
+  dispatch(args) catch {
+    error => {
+      let message : Json = { "error": error.to_string() }
+      println(message.stringify())
+      1
+    }
+  }
+}
+
+///|
+async fn main {
+  @host.exit(cli(@host.arguments()[1:]))
 }
