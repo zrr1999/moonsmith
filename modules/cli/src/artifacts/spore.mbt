@@ -41,6 +41,21 @@ pub async fn load_spore_attempt(
 }
 
 ///|
+pub async fn save_observer_replies(
+  directory : String,
+  revision : String,
+  replies : Map[String, Json],
+) -> Unit {
+  let record : Json = {
+    "format_version": 1,
+    "declared_revision": revision,
+    "binding": "main",
+    "raw_outcomes": Json::object(replies),
+  }
+  @host.write_new("\{directory}/observer.json", record.stringify())
+}
+
+///|
 pub async fn save_spore_reduction(
   selected : String,
   first : String,

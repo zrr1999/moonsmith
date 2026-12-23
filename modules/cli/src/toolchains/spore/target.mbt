@@ -1,8 +1,10 @@
 ///|
 pub struct Target {
-  version : @contracts.ProcessEvidence
+  identity : @contracts.ProcessEvidence
   binary : @contracts.ProcessEvidence
   platform : @contracts.ProcessEvidence
+  revision : String?
+  priv observers : Array[String]
 }
 
 ///|
@@ -29,12 +31,50 @@ pub async fn identify(path : String) -> Target {
   let compiler = @host.canonical(path)
   let binary = probe("/usr/bin/shasum", ["-a", "256", compiler])
   let version = probe(compiler, ["--version"])
-  { version, binary, platform: @host.platform(), }
+  {
+    identity: version,
+    binary,
+    platform: @host.platform(),
+    revision: None,
+    observers: [],
+  }
 }
 
 ///|
-pub fn configurations() -> Array[String] {
-  ["spore-native", "spore-interp-rust"]
+fn observer_names() -> Array[String] {
+  ["observe_native", "observe", "observe_spore"]
+}
+
+///|
+pub async fn observers(directory : String, revision : String) -> Target {
+  guard revision.length() == 40 &&
+    revision.iter().all(c => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) else {
+    fail("expected a full lowercase Spore commit id")
+  }
+  let directory = @host.canonical(directory)
+  let tools = []
+  for name in observer_names() {
+    let path = @host.canonical("\{directory}/\{name}")
+    guard !tools.contains(path) else { fail("observer paths must be distinct") }
+    tools.push(path)
+  }
+  let binary = probe("/usr/bin/shasum", ["-a", "256"] + tools)
+  {
+    identity: binary,
+    binary,
+    platform: @host.platform(),
+    revision: Some(revision),
+    observers: tools,
+  }
+}
+
+///|
+pub fn Target::configurations(self : Target) -> Array[String] {
+  if self.revision is Some(_) {
+    observer_names()
+  } else {
+    ["spore-native", "spore-interp-rust"]
+  }
 }
 
 ///|
@@ -52,7 +92,31 @@ pub async fn Target::observe(
   directory : String,
   case : @contracts.SourceCase,
 ) -> Array[@contracts.Observation] {
-  let compiler = self.version.command.program
+  if self.revision is Some(_) {
+    let results : Array[@contracts.Observation] = []
+    for i, configuration in self.configurations() {
+      let command : @contracts.Command = {
+        program: self.observers[i],
+        args: [],
+        cwd: directory,
+        timeout_ms: case.run_timeout_ms,
+        output_limit: 65536,
+      }
+      let output = @host.execute(
+        command,
+        stdin_path="\{directory}/request.jsonl",
+      )
+      results.push({
+        configuration,
+        phase: Execute,
+        command,
+        output,
+        injected_stdout: None,
+      })
+    }
+    return results
+  }
+  let compiler = self.identity.command.program
   let output_dir = @host.new_directory("\{directory}/build-")
   defer @host.remove_tree(output_dir)
   let executable = "\{output_dir}/main"

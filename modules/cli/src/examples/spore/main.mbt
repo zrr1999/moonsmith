@@ -16,30 +16,29 @@ fn report(run : @app.SporeRun) -> Int32 {
 
 ///|
 async fn dispatch(args : ArrayView[String]) -> Int32 {
-  match args {
-    [binary, "run", result, input, base] => {
+  let (target, operation) = match args {
+    ["observers", directory, revision, .. rest] =>
+      (@spore_cli.observers(directory, revision), rest)
+    ["observers", ..] => fail("expected observers DIRECTORY COMMIT")
+    [binary, .. rest] => (@spore_cli.identify(binary), rest)
+    _ => fail("missing Spore target")
+  }
+  match operation {
+    ["run", result, input, base] => {
       let ty = match result {
         "int" => @model.Int
         "bool" => @model.Bool
         _ => fail("expected int or bool")
       }
-      report(
-        @app.run_spore(
-          @spore_cli.identify(binary),
-          base,
-          @host.read_text(input),
-          ty,
-        ),
-      )
+      report(@app.run_spore(target, base, @host.read_text(input), ty))
     }
-    [binary, "sample", start, count, nodes, base] => {
+    ["sample", start, count, nodes, base] => {
       let start = @string.parse_int(start)
       let count = @string.parse_int(count)
       let max_nodes = @string.parse_int(nodes)
       guard count > 0 && count <= 10000 && start <= 2147483647 - (count - 1) else {
         fail("invalid Spore seed range")
       }
-      let target = @spore_cli.identify(binary)
       let mut status = 0
       for i = 0; i < count; i = i + 1 {
         let (program, generation) = @model.synthesize(start + i, max_nodes~)
@@ -58,14 +57,14 @@ async fn dispatch(args : ArrayView[String]) -> Int32 {
       }
       status
     }
-    [binary, "inject", seed, nodes, base] => {
+    ["inject", seed, nodes, base] => {
       let (program, generation) = @model.synthesize(
         @string.parse_int(seed),
         max_nodes=@string.parse_int(nodes),
       )
       report(
         @app.run_spore(
-          @spore_cli.identify(binary),
+          target,
           base,
           program.emit(),
           program.result,
@@ -74,9 +73,9 @@ async fn dispatch(args : ArrayView[String]) -> Int32 {
         ),
       )
     }
-    [binary, "reduce", original, limit] => {
+    ["reduce", original, limit] => {
       let progress = @app.reduce_spore(
-        @spore_cli.identify(binary),
+        target,
         original,
         @string.parse_int(limit),
       )
@@ -87,11 +86,10 @@ async fn dispatch(args : ArrayView[String]) -> Int32 {
         3
       }
     }
-    [binary, "replay", directory] =>
-      report(@app.replay_spore(@spore_cli.identify(binary), directory))
+    ["replay", directory] => report(@app.replay_spore(target, directory))
     _ =>
       fail(
-        "expected SPORE followed by run int|bool FILE OUTPUT, sample SEED COUNT NODES OUTPUT, inject SEED NODES OUTPUT, reduce ATTEMPT LIMIT or replay CASE|ATTEMPT",
+        "expected SPORE or observers DIRECTORY COMMIT followed by run int|bool FILE OUTPUT, sample SEED COUNT NODES OUTPUT, inject SEED NODES OUTPUT, reduce ATTEMPT LIMIT or replay CASE|ATTEMPT",
       )
   }
 }

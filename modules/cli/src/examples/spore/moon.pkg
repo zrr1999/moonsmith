@@ -10,6 +10,7 @@ import {
 import {
   "moonbitlang/async/fs",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
   "zrr1999/moonsmith/artifacts",
 } for "wbtest"
 

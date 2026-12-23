@@ -23,6 +23,10 @@ flowchart LR
     CLI[CLI] --> App[app]
     App --> Language[MoonBit 程序与候选]
     App --> Compiler[toolchains/moon]
+    Experiment[examples/spore] --> App
+    App --> Spore[Spore 程序、观察协议与候选]
+    App --> Targets[toolchains/spore]
+    Targets --> Host
     Compiler --> Host[Host 进程与文件系统]
     App --> Engine[Engine 判定与搜索]
     App --> Store[artifacts]
@@ -167,7 +171,7 @@ moon run modules/cli/src/examples/spore --target native -- "$SPORE" sample 0 100
 moon run modules/cli/src/examples/spore --target native -- "$SPORE" replay "$CASE"
 ```
 
-首个参数是实验入口接收的编译器路径。`run` 接受 `int` 或 `bool`，文件应为可信的单文件
+双后端模式的首个参数是编译器路径。`run` 接受 `int` 或 `bool`，文件应为可信的单文件
 纯计算程序。入口逐行输出 JSON，含案例目录、尝试目录和比较结果。退出码 0 表示完整且一致，
 2 表示有效输出不同，3 表示证据不完整。参数、存储或身份探测失败时输出错误并返回 1，不报告比较成功。
 
@@ -182,6 +186,18 @@ moon run modules/cli/src/examples/spore --target native -- "$SPORE" replay "$CAS
 版本 4 保存 `original.sp`、协议与计划；每次尝试独立保存 `main.sp`、命令、原始输出、报告、
 编译器版本、平台和 `/usr/bin/shasum -a 256` 的二进制探测。临时成品不是重放输入。
 `replay` 校验源码并使用显式选择的目标重新执行，不要求原生成器存在，也不执行记录中的命令。
+
+### 三方开发观察器
+
+将编译器路径替换为 `observers DIRECTORY COMMIT`，其余操作相同。`DIRECTORY` 必须包含
+从同一固定提交构建的 `observe_native`、`observe`、`observe_spore`，分别走原生、Rust 解释和
+Spore 自举求值。`COMMIT` 是调用方声明的完整小写提交号，不是二进制来源证明。
+此模式不使用发行版 CLI，也不要求安装开发工具链。
+
+每个观察器独立运行一次 `Execute`，从 `request.jsonl` 读取同一份 `main` 请求，执行预算仍为 2 秒。
+`observer.json` 保存声明的版本与[注入前的结果分类](../spore/README.md)，二进制摘要保存在
+`runtimes.json`。选中尝试重放或归约时核对请求与源码。两个有效值不同即为分歧候选；
+两方相同而另一方未覆盖或失败仍为 `Incomplete`。不补值、不投票，不跨协议重放。
 
 ### Spore 归约
 

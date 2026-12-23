@@ -1,19 +1,31 @@
 ///|
-pub fn Ty::protocol(self : Ty) -> String? {
+pub fn Ty::protocol(self : Ty, observer~ : Bool = false) -> String? {
   match self {
-    Int => Some("spore-int-line-v1")
-    Bool => Some("spore-bool-line-v1")
+    Int =>
+      Some(
+        if observer {
+          "spore-main-int-jsonl-v1"
+        } else {
+          "spore-int-line-v1"
+        },
+      )
+    Bool =>
+      Some(
+        if observer {
+          "spore-main-bool-jsonl-v1"
+        } else {
+          "spore-bool-line-v1"
+        },
+      )
     Arrow(_, _) => None
   }
 }
 
 ///|
-pub fn parse_protocol(protocol : String) -> Ty? {
-  match protocol {
-    "spore-int-line-v1" => Some(Int)
-    "spore-bool-line-v1" => Some(Bool)
-    _ => None
-  }
+pub fn parse_protocol(protocol : String, observer~ : Bool = false) -> Ty? {
+  [Ty::Int, Bool]
+  .iter()
+  .find_first(ty => ty.protocol(observer~) == Some(protocol))
 }
 
 ///|
