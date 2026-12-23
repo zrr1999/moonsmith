@@ -14,9 +14,8 @@ fn report(run : @app.SporeRun) -> Int32 {
 }
 
 ///|
-async fn main {
-  let args = @host.arguments()
-  let code = match args[1:] {
+async fn dispatch(args : ArrayView[String]) -> Int32 {
+  match args {
     [binary, "run", result, input, base] => {
       let ty = match result {
         "int" => @model.Int
@@ -36,5 +35,20 @@ async fn main {
       report(@app.replay_spore(@spore_cli.identify(binary), directory))
     _ => fail("expected SPORE run int|bool FILE OUTPUT or SPORE replay CASE")
   }
-  @host.exit(code)
+}
+
+///|
+async fn cli(args : ArrayView[String]) -> Int32 {
+  dispatch(args) catch {
+    error => {
+      let message : Json = { "error": error.to_string() }
+      println(message.stringify())
+      1
+    }
+  }
+}
+
+///|
+async fn main {
+  @host.exit(cli(@host.arguments()[1:]))
 }

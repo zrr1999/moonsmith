@@ -6,6 +6,12 @@ import {
   "moonbitlang/async",
 }
 
+import {
+  "moonbitlang/async/fs",
+  "moonbitlang/core/debug",
+  "zrr1999/moonsmith/artifacts",
+} for "wbtest"
+
 pkgtype(kind: "executable")
 
 supported_targets = "native"

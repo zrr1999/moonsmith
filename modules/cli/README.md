@@ -168,7 +168,7 @@ moon run modules/cli/src/examples/spore --target native -- "$SPORE" replay "$CAS
 
 首个参数是实验入口接收的编译器路径。`run` 接受 `int` 或 `bool`，文件应为可信的单文件
 纯计算程序。入口逐行输出 JSON，含案例目录、尝试目录和比较结果。退出码 0 表示完整且一致，
-2 表示有效输出不同，3 表示证据不完整。存储或身份探测失败会报错，不报告比较成功。
+2 表示有效输出不同，3 表示证据不完整。参数、存储或身份探测失败时输出错误并返回 1，不报告比较成功。
 
 `spore-native` 运行 `build` 后执行临时成品，`spore-interp-rust` 运行 `check` 后执行
 `run --interpret`。每次前置操作限时 30 秒，执行限时 2 秒，每条输出流限制 65,536 字节。
