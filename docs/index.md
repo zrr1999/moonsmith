@@ -4,6 +4,7 @@
 
 - [项目申报书](project-proposal.md)
 - [规模验收](acceptance-validation.md)
+- [Spore 差分与归约验收](spore-validation.md)
 - [五配置矩阵](five-configuration-pilot.md)
 - [归约演示](reduction-demonstration.md)
 - [CLI 安装验收](cli-installation-validation.md)

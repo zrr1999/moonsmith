@@ -13,6 +13,7 @@
 | `just check` | 运行统一静态检查，通过独立的 prek 工具环境执行 |
 | `just build` | 构建全部模块及 native 可执行入口 |
 | `just test` | 运行单元测试与真实工具链集成测试 |
+| `SPORE=/absolute/path/to/spore just test-spore` | 显式选择可信的被测编译器，检查 [Spore 固定参考、少量生成样本、归约及重放](docs/spore-validation.md)；需要 jq |
 | `just coverage` | 运行相同测试和归约演示，生成 MoonBit 原生 Cobertura 覆盖率 |
 | `just benchmark` | 对固定种子的生成与归约候选运行原生性能基准 |
 | `just build-historical` | 用开发工具链构建历史编译器异常检查程序与 CLI |

@@ -128,7 +128,7 @@ jobs:
         with:
           node-version: "26.3.1"
           package-manager-cache: false
-      - name: Package and unpack the four modules
+      - name: Package and unpack the workspace modules
         shell: bash
         env:
           PACKAGE_ROOT: ${{ runner.temp }}/moonsmith-packages

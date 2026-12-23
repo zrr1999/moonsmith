@@ -168,6 +168,7 @@ Spore 可执行文件路径，不从案例或环境自动选择编译器。
 ```shell
 moon run modules/cli/src/examples/spore --target native -- "$SPORE" run int main.sp runs/spore
 moon run modules/cli/src/examples/spore --target native -- "$SPORE" sample 0 100 48 runs/spore
+moon run modules/cli/src/examples/spore --target native -- "$SPORE" regress cases/spore runs/spore
 moon run modules/cli/src/examples/spore --target native -- "$SPORE" replay "$CASE"
 ```
 
@@ -178,6 +179,11 @@ moon run modules/cli/src/examples/spore --target native -- "$SPORE" replay "$CAS
 `sample` 依次接收起始种子、数量（1–10,000）、每份程序的节点上限和输出目录。
 同一批次在开始时探测一次目标身份，期间不得替换可执行文件。逐种子保存案例与执行记录，
 不跳过失败的配置。批次有任一有效分歧返回 2，否则有未完成比较返回 3，全部一致返回 0。
+
+`regress CASES OUTPUT` 按 Host 顺序读取[固定案例](../../cases/README.md#spore-固定参考)，
+每例输出 ID、独立预期、`matched`、差分结果与尝试目录。所有配置均有有效结果且符合预期才匹配；
+即使后端一致也可能不匹配。未匹配时继续其余案例，全部匹配返回 0，否则返回 1。
+输入损坏或存储失败会终止批次。`replay` 只重做差分，不复查外部预期。
 
 `spore-native` 运行 `build` 后执行临时成品，`spore-interp-rust` 运行 `check` 后执行
 `run --interpret`。每次前置操作限时 30 秒，执行限时 2 秒，每条输出流限制 65,536 字节。

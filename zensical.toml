@@ -15,6 +15,7 @@ nav = [
   { "项目申报书" = "project-proposal.md" },
   { "验收" = [
     { "规模验收" = "acceptance-validation.md" },
+    { "Spore 差分与归约" = "spore-validation.md" },
     { "五配置矩阵" = "five-configuration-pilot.md" },
     { "归约演示" = "reduction-demonstration.md" },
     { "CLI 安装验收" = "cli-installation-validation.md" },
@@ -71,6 +72,7 @@ markdown_description = "MoonSmith 保存 MoonBit 编译器差分测试的可重�
 "说明" = ["index.md", "project-proposal.md", "documentation.md"]
 "验收" = [
   "acceptance-validation.md",
+  "spore-validation.md",
   "five-configuration-pilot.md",
   "reduction-demonstration.md",
   "cli-installation-validation.md",

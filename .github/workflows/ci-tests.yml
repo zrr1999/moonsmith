@@ -142,6 +142,18 @@ jobs:
       - name: Run tests on macOS
         if: runner.os == 'macOS'
         run: just test
+      - name: Check Spore references, generated samples, reduction and replay
+        if: runner.os == 'Linux'
+        working-directory: ${{ runner.temp }}
+        run: |
+          archive=spore-0.0.1-alpha.2-x86_64-unknown-linux-musl.tar.gz
+          curl --fail --silent --show-error --location --proto '=https' \
+            "https://github.com/spore-lang/spore/releases/download/v0.0.1-alpha.2/$archive" -o "$archive"
+          echo "2dcc64704d9e90f923f4fa4d91acfaffba041c71f9f3b19968517c5af612dbda  $archive" | sha256sum --check
+          tar -xzf "$archive"
+          export SPORE="$PWD/${archive%.tar.gz}/bin/spore"
+          cd "$GITHUB_WORKSPACE"
+          just test-spore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -149,6 +161,8 @@ jobs:
           retention-days: 7
           path: |
             runs/**/*.json
+            runs/**/*.jsonl
+            runs/**/*.sp
             runs/**/*.toml
             runs/**/*.mbt
             runs/**/moon.mod

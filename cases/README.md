@@ -1,7 +1,7 @@
 # 固定验证案例
 
-此目录保存需要长期复用的具体输入及必要预期。每个案例通常只有 `case.toml` 和
-`main.mbt`，由 CLI app 的行为测试直接发现和消费。普通生成性质、判定反例、重放和
+此目录保存需要长期复用的具体输入及必要预期。每个案例包含 `case.toml` 和一份源码，
+由对应语言的验证入口直接发现和消费。普通生成性质、判定反例、重放和
 超时场景就近放在所属模块的测试中，不再维护外层 corpus 清单。
 
 ```text
@@ -11,6 +11,10 @@ cases/
     <case-id>/
       case.toml
       main.mbt
+  spore/
+    <case-id>/
+      case.toml
+      main.sp
 ```
 
 案例按语言组织，ID 保持稳定，同一输入可供多个测试使用。源码是被测输入，不加入
@@ -18,7 +22,19 @@ cases/
 历史回归尽量只保留触发所需的代码，归约演示保留较大的原例；不为每例创建空构建文件、
 独立 README 或执行脚本。
 
-## 元数据与执行
+## Spore 固定参考
+
+[Spore 案例](spore/)使用手写的纯计算程序。`case.toml` 只接受 `kind = "spore-scalar"` 和
+`expected_stdout`，后者是带末尾 LF 的规范十进制整数或小写布尔值，例如 `"42\n"`。
+从表达式独立推导预期，不从某个被测后端复制输出。例如 `wide-square` 计算 (2⁶⁴ + 1)²，
+`capture-before-shadow` 在遮蔽前捕获 50，调用时传入 8，结果为 42。
+
+[实验入口](../modules/cli/README.md#spore-实验入口)的 `regress` 逐一读取非隐藏条目，
+拒绝空集合、未知字段、无效预期和缺失或空白源码。两种模式共用同一份参考值，预期不发给被测程序。
+指定可信的编译器路径运行 `SPORE=/absolute/path/to/spore just test-spore`；三方重跑和规模结果见
+[Spore 验收记录](../docs/spore-validation.md)。
+
+## MoonBit 元数据与执行
 
 `main.mbt` 是固定的源码文件名。`case.toml` 的 `kind` 标明当前消费方式，其他字段只保存
 该输入实际需要的条件。复杂判定由测试代码调用已有 Engine 和语言适配器实现。

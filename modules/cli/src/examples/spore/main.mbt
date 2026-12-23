@@ -86,10 +86,11 @@ async fn dispatch(args : ArrayView[String]) -> Int32 {
         3
       }
     }
+    ["regress", cases, base] => regress(target, cases, base)
     ["replay", directory] => report(@app.replay_spore(target, directory))
     _ =>
       fail(
-        "expected SPORE or observers DIRECTORY COMMIT followed by run int|bool FILE OUTPUT, sample SEED COUNT NODES OUTPUT, inject SEED NODES OUTPUT, reduce ATTEMPT LIMIT or replay CASE|ATTEMPT",
+        "expected SPORE or observers DIRECTORY COMMIT followed by run int|bool FILE OUTPUT, sample SEED COUNT NODES OUTPUT, regress CASES OUTPUT, inject SEED NODES OUTPUT, reduce ATTEMPT LIMIT or replay CASE|ATTEMPT",
       )
   }
 }

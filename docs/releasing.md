@@ -13,7 +13,7 @@ MoonSmith 的五个模块共用一个版本号。发布从已合入 `main` 的�
 | 工作流 | 职责 |
 | --- | --- |
 | [CI - Static Checks](https://github.com/zrr1999/moonsmith/blob/main/.github/workflows/ci-static-checks.yml) | 仓库静态门禁与 CodeQL |
-| [CI - Tests](https://github.com/zrr1999/moonsmith/blob/main/.github/workflows/ci-tests.yml) | 双平台行为测试、Linux 覆盖率与固定旧工具链的历史复现 |
+| [CI - Tests](https://github.com/zrr1999/moonsmith/blob/main/.github/workflows/ci-tests.yml) | 双平台行为测试与历史复现、Linux 覆盖率和 [Spore 小规模检查](spore-validation.md) |
 | [CD - Publish](https://github.com/zrr1999/moonsmith/blob/main/.github/workflows/cd-publish.yml) | PR 与标签的构建、包验收和打包；标签推送时完成种子 0–99 验收与签名后发布，再核对已发布产物 |
 
 各工作流的检查结果和验收材料由对应运行保存。`All Required Checks Passed (Tests)` 和 `All Required Checks Passed (Static Checks)` 分别汇总对应工作流的上游 job，任一结果为 `failure` 时失败。合并规则还要求 `All Required Checks Passed (Policy)`。
