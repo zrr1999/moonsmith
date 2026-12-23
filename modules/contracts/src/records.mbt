@@ -2,6 +2,7 @@
 pub(all) enum Phase {
   Build
   Execute
+  Check
 } derive(Eq, Hash, @debug.Debug, ToJson, @json.FromJson)
 
 ///|

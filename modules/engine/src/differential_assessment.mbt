@@ -16,8 +16,11 @@ pub fn differential_assessment(
   configurations : Array[String],
   observations : Array[@contracts.Observation],
   normalize~ : (String) -> String?,
+  prepare~ : (String) -> @contracts.Phase? = _ => Some(Build),
 ) -> @contracts.Assessment {
-  let values = Map(comparable_results(configurations, observations, normalize~))
+  let values = Map(
+    comparable_results(configurations, observations, normalize~, prepare~),
+  )
   let results : Array[@contracts.OracleResult] = []
   for i, first in configurations {
     for j = i + 1; j < configurations.length(); j = j + 1 {

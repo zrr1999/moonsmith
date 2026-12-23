@@ -64,6 +64,44 @@ test "missing and failed configurations cannot hide valid differences in any pos
 }
 
 ///|
+test "only the declared preparation contributes to comparison and failure preservation" {
+  let names = ["built", "checked", "direct"]
+  let prepare = name => {
+    match name {
+      "built" => Some(@contracts.Build)
+      "checked" => Some(@contracts.Check)
+      _ => None
+    }
+  }
+  let normalize = text => Some(text)
+  let a = evidence("built", "1")
+  let b = evidence("checked", "1")
+  let c = evidence("direct", "2")
+  let check = { ..b[0], phase: @contracts.Check, }
+  let complete = a + [check, b[1], c[1]]
+  @debug.assert_eq(compare(names, complete, normalize~), @contracts.Incomplete)
+  @debug.assert_eq(
+    compare(names, complete, normalize~, prepare~),
+    @contracts.Difference("built", "direct"),
+  )
+  let predicate = difference_predicate("checked", "direct")
+  let assess = observations => {
+    match_failure(
+      predicate,
+      differential_assessment(names, observations, normalize~, prepare~),
+    )
+  }
+  @debug.assert_eq(assess(complete), @contracts.Preserved)
+  let failed = {
+    ..check,
+    output: { ..check.output, status: @contracts.Exited(1), },
+  }
+  for steps in [[], [b[0]], [check, check], [failed], [check, c[0]]] {
+    @debug.assert_eq(assess(a + steps + [b[1], c[1]]), @contracts.Undetermined)
+  }
+}
+
+///|
 test "failed executions and failed builds never contribute result values" {
   for
     status in [

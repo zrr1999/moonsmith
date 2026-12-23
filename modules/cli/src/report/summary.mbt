@@ -69,6 +69,7 @@ fn configuration_details(
     }
     let phase = match observation.phase {
       Build => "build"
+      Check => "check"
       Execute => "execution"
     }
     let status = match observation.output.status {

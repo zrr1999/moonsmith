@@ -56,6 +56,9 @@
 
 `comparable_results` 提取全部有效配置及规范化结果，与 `compare` 共用有效性规则。
 应用层据此提供摘要，不在报告包重复判定；发现分歧之后的有效配置仍保留在摘要中。
+三个差分函数的 `prepare` 按配置指定执行前提：默认要求一次成功的 `Build`，也可以要求一次
+成功的 `Check` 或明确无前置阶段。每个配置还必须恰有一次成功的 `Execute`。缺失、重复、
+计划外阶段或失败使该配置不可比较；不得从已有观察反推计划。
 
 `differential_assessment` 保留每对计划配置的判断。Oracle 标识 `differential:<基准配置>`
 和被比较配置共同标识配置对；`difference_predicate` 从首次分歧选择固定的身份。
