@@ -53,32 +53,16 @@ hooks = [
 ]
 
 [[repos]]
-repo = "https://github.com/jdx/jactionlint"
-rev = "v2.4.0"
+repo = "https://github.com/shellcheck-py/shellcheck-py"
+rev = "v0.11.0.1-1"
 hooks = [
-  { id = "jactionlint-shellcheck", name = "GitHub Actions correctness and security", args = ["--no-online", "--shellcheck=shellcheck", "--pyflakes="], pass_filenames = false, types = ["file"], files = '^(\.github/|(.*/)?action\.ya?ml$|prek\.toml$)' },
-  { id = "jactionlint-shellcheck", alias = "shellcheck", name = "Shell script correctness", entry = "shellcheck", types = ["shell"], files = '\.sh$' },
+  { id = "shellcheck", name = "Shell script correctness", types = ["shell"], files = '\.sh$' },
 ]
 
 [[repos]]
 repo = "https://github.com/zizmorcore/zizmor-pre-commit"
 rev = "v1.31.1"
 hooks = [{ id = "zizmor", args = ["--offline", "--no-progress", "--strict-collection"] }]
-
-[[repos]]
-repo = "https://github.com/gitleaks/gitleaks"
-rev = "v8.30.1"
-hooks = [
-  { id = "gitleaks", name = "Gitleaks working tree", entry = "gitleaks dir . --config .gitleaks.toml --redact --no-banner --log-level warn", always_run = true },
-]
-
-[[repos]]
-repo = "https://github.com/lycheeverse/lychee"
-rev = "lychee-v0.24.2"
-hooks = [
-  # Remove LYCHEE_VERSION after upgrading to a release containing https://github.com/lycheeverse/lychee/pull/2293.
-  { id = "lychee", name = "Repository Markdown links", files = "\\.md$", args = ["LYCHEE_VERSION=0.24.2", "--offline", "--scheme", "file", "--include-fragments", "--no-progress"] },
-]
 
 [[repos]]
 repo = "https://github.com/vale-cli/vale"
@@ -90,9 +74,11 @@ hooks = [
 [[repos]]
 repo = "local"
 hooks = [
-  { id = "no-scripts-directory", name = "No scripts directory", entry = "Use justfile and upstream tools for development commands, or local Actions for shared CI steps.", language = "fail", files = "^scripts/" },
-  { id = "ast-grep", name = "Host monotonic clock contract", entry = "ast-grep scan", language = "python", additional_dependencies = ["ast-grep-cli==0.51.0"], pass_filenames = false, files = "(\\.c$|^quality/ast-grep/|^sgconfig\\.yml$)" },
-  { id = "ast-grep-tests", name = "Clock rule examples", entry = "ast-grep test --skip-snapshot-tests", language = "python", additional_dependencies = ["ast-grep-cli==0.51.0"], pass_filenames = false, files = "^quality/ast-grep" },
+  { id = "no-scripts-directory", name = "No scripts directory", entry = "Use mise tasks and upstream tools for development commands, or local Actions for shared CI steps.", language = "fail", files = "^scripts/" },
+  { id = "gitleaks", name = "Gitleaks working tree", entry = "gitleaks dir . --config .gitleaks.toml --redact --no-banner --log-level warn", language = "system", pass_filenames = false, always_run = true },
+  { id = "lychee", name = "Repository Markdown links", entry = "lychee --offline --scheme file --include-fragments --no-progress", language = "system", files = "\\.md$" },
+  { id = "ast-grep", name = "Host monotonic clock contract", entry = "ast-grep scan", language = "system", pass_filenames = false, files = "(\\.c$|^quality/ast-grep/|^sgconfig\\.yml$)" },
+  { id = "ast-grep-tests", name = "Clock rule examples", entry = "ast-grep test --skip-snapshot-tests", language = "system", pass_filenames = false, files = "^quality/ast-grep" },
 ]
 
 [[repos]]
@@ -101,20 +87,15 @@ rev = "v1.51.1"
 hooks = [{ id = "typos", args = ["--force-exclude"] }]
 
 [[repos]]
-repo = "https://github.com/instrumentl/pre-commit-just"
-rev = "v0.2"
-hooks = [{ id = "check-justfile" }]
-
-[[repos]]
 repo = "https://github.com/zeropier/alint-pre-commit"
 rev = "v0.20.0"
 hooks = [{ id = "alint" }]
 
 [[repos]]
 repo = "https://github.com/zendev-lab/zendev"
-rev = "66d020624b6d3e318c3e5c26acab29458998b74d"  # frozen: v0.6.0
+rev = "81ed5ffd0ca2fc51e035c38b9de6853a22131f16"  # frozen: v0.7.0
 hooks = [
-  { id = "zendev-message-check", args = ["--profile", "zendev"], stages = ["commit-msg"] },
+  { id = "zendev-message-fix", stages = ["commit-msg"] },
   { id = "zendev-proposal-check", stages = ["pre-commit"] },
 ]
 
