@@ -4,20 +4,20 @@
 
 ## 构建与预览
 
-安装 `uv` 和 `just` 后，在仓库根目录运行：
+安装 `mise` 后运行 `mise install`，在仓库根目录执行：
 
 ```shell
-just docs
-just docs serve
+mise run docs
+mise run docs serve
 ```
 
-`just docs` 用锁定的依赖严格构建，检查站内链接和标题锚点。产物在 `.artifacts/docs/site/`。`just docs serve` 在 `http://localhost:8000` 预览，Markdown 变化后由 Zensical 自动重建。需要换端口时使用 `just docs serve --dev-addr 127.0.0.1:8001`。
+`mise run docs` 用锁定的依赖严格构建，检查站内链接和标题锚点。产物在 `.artifacts/docs/site/`。`mise run docs serve` 在 `http://localhost:8000` 预览，Markdown 变化后由 Zensical 自动重建。需要换端口时使用 `mise run docs serve --dev-addr 127.0.0.1:8001`。
 
 `tools/moonbit-lexer/pyproject.toml` 的 `docs` 依赖组固定 Zensical，与 lexer 一起由同目录的 `uv.lock` 锁定，使 Pygments 能按 `moonbit` 和 `mbt` 找到 lexer。构建与预览使用 `--no-build`，第三方依赖只安装 wheel；本地 lexer 作为项目本体，仍由其固定的构建后端构建。升级 Zensical 或 lexer 后重新锁定：
 
 ```shell
 uv lock --project tools/moonbit-lexer
-just docs
+mise run docs
 ```
 
 站内页面使用相对链接，由 Zensical 解析和校验。源码、配置和模块 README 使用指向 GitHub 的链接。构建与预览直接读取原始文档，不生成中间副本。
@@ -26,11 +26,11 @@ just docs
 
 托管方式与 ZenDev 相同，使用 [Cloudflare Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/)。Worker 名是 `moonsmith-docs`，配置的站点地址是 `https://docs.moonsmith.zrr.dev/`。`zensical.toml` 的 `site_url` 决定 canonical URL 和 sitemap；`wrangler.toml` 决定产物目录、域名、目录索引和 404。没有 Worker 脚本。
 
-仓库不保存 Node.js 包。Wrangler 通过 npx 使用固定版本，Zensical 由 lexer 项目的锁文件管理。验证配置：
+仓库不保存 Node.js 包。本地与 CI 使用 `mise.toml` 和 `mise.lock` 锁定的 Wrangler 版本，Zensical 由 lexer 项目的锁文件管理。验证配置：
 
 ```shell
-just docs
-npx --yes --ignore-scripts wrangler@4.156.0 deploy --dry-run
+mise run docs
+WRANGLER_SEND_METRICS=false mise exec -- wrangler deploy --dry-run
 ```
 
 dry-run 不登录，也不上传。它不能证明域名、TLS 或 Git 集成已经生效。

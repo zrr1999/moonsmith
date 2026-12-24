@@ -74,7 +74,7 @@
 使用 Bash、jq 和默认 Cargo 输出目录。只做双后端检查时不需要 Rust 或开发源码。
 
 ```bash
-SPORE="$SPORE" just test-spore
+SPORE="$SPORE" mise run test-spore
 out=$(mktemp -d "$PWD/runs/acceptance-XXXXXXXX")
 rev=8f91632b31f52177127ea886b3f86be9fd4c918d
 (cd "$SPORE_SRC" && cargo build --release --locked -p sporec-driver \
@@ -85,7 +85,7 @@ tool=$(jq -er 'select(.package == "zrr1999/moonsmith/examples/spore") | .path' "
 "$tool" "${observers[@]}" regress cases/spore "$out/fixed" > "$out/fixed.jsonl"
 ```
 
-`just test-spore` 检查两组动态固定预期、标量种子 0–7、守卫种子 0–11、原例重放、受控注入、归约与确认材料重放。
+`mise run test-spore` 检查两组动态固定预期、标量种子 0–7、守卫种子 0–11、原例重放、受控注入、归约与确认材料重放。
 静态检查另跑四个手写对照、证据种子 0–5 和一组应拒绝程序的重放。
 [Linux 测试工作流](https://github.com/zrr1999/moonsmith/blob/main/.github/workflows/ci-tests.yml)按已核对发行证明的
 SHA-256 固定同版本的 Linux x86_64 musl 归档，只运行这组小规模检查。完整样本可按以下方式串行复查；
@@ -172,6 +172,7 @@ fn main() -> Int { if h: false { let e: Empty = _; 9 } else { 7 } }
 ## 静态语义与等价写法
 
 2026-12-24，使用上文相同的宿主、公开 Alpha 和开发版 `observe`，只做 `Check`。
+每次检查限时 30 秒，stdout 和 stderr 各限 65,536 字节。
 本次 native 实验入口 SHA-256 为 `ec5c5a7238f09458dc7645cd22543d27f95677bd278e08d913bbd78e20cc6999`。
 两个目标来自不同提交，但沿用同一前端实现。独立预期来自规范或按规则构造的对照，不能用两者一致代替。
 
@@ -195,8 +196,8 @@ fn main() -> Int { if h: false { let e: Empty = _; 9 } else { 7 } }
 `spore-evidence-v1` 种子 −32 至 31，每组四种写法，共 256 份不同源码。按种子升序、
 组内 `explicit`、`inferred`、`block`、`alias-inferred` 顺序直接拼接源码，SHA-256 为
 `02c7e38ac1dfb59b1848926626f4b92103233d0698d6e97c558a7f7c01ab76b4`。
-两个目标各接受 168 份、拒绝 88 份，对同一源码的决定全部一致。64 组证据均完整，
-**48 组符合预期，16 组有发现**。这不是 16 个独立缺陷。
+两个目标对同一源码的决定全部一致：各接受 168 份、拒绝 88 份。拒绝中 64 份符合预期，
+另 24 份按规则应接受。64 组证据均完整，**48 组符合预期，16 组出现以下两类异常**。
 
 | 代表种子 | `h` | `_` | `{ h }` | `{ let copy = h; _ }` | 受影响组数 |
 | --- | --- | --- | --- | --- | --- |

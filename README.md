@@ -24,7 +24,7 @@
 
 支持 macOS、Linux；需 MoonBit `0.10.18+6c83a7f62` 和 C 编译器。
 选择 JS 配置时还需 Node.js；Wasm 与 Wasm GC 由 MoonBit 工具链中的 `moonrun` 执行。
-Just 用于仓库开发检查。
+[mise](mise.toml) 管理仓库开发工具与任务。
 
 从 [Mooncakes](https://mooncakes.io/docs/zrr1999/moonsmith) 安装已发布的 `0.0.1`：
 
@@ -76,7 +76,7 @@ moonsmith replay runs/task-<id>/cases/case-<id>
 仓库开发可以直接运行源码：
 
 ```shell
-just install   # 准备包索引并安装 Git hooks
+mise install && mise run install   # 安装锁定工具、准备包索引并安装 Git hooks
 moon run modules/cli/src/cmd/moonsmith --target native --deny-warn -- --help
 moon run modules/cli/src/cmd/moonsmith --target native --deny-warn -- run
 moon run modules/cli/src/cmd/moonsmith --target native --deny-warn -- run --set seed_start=42
@@ -95,7 +95,7 @@ moon run modules/cli/src/cmd/moonsmith --target native --deny-warn -- replay run
 | --- | --- |
 | [项目申报书](docs/project-proposal.md) | 产品范围与预期验收目标 |
 | [项目验收记录](docs/acceptance-validation.md) | 10,000 个样本、1,000 例五配置、三例可重放工具链异常及验收证据 |
-| [Spore 验收记录](docs/spore-validation.md) | 双后端及三方比较、超时重放、固定参考与受控归约 |
+| [Spore 验收记录](docs/spore-validation.md) | 静态语义与证据推断、双后端及三方比较、超时重放、固定参考与受控归约 |
 | [固定验证案例](cases/README.md) | 可复用输入、预言机、执行入口与待验收边界 |
 | [五配置矩阵验证](docs/five-configuration-pilot.md) | 固定输入、判定标准、复现方法与 100 例验证结果 |
 | [归约演示](docs/reduction-demonstration.md) | 受控输出差异与真实构建异常的产品归约、独立确认和重放 |
