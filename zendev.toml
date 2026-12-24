@@ -1,5 +1,8 @@
 version = 1
 
+[message]
+profile = "zendev"
+
 [proposal]
 prefix = "FP"
 number_field = "fp"

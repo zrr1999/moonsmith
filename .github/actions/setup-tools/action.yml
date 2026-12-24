@@ -1,0 +1,25 @@
+name: Set up development tools
+description: Install mise and locked tools from mise.toml and mise.lock.
+inputs:
+  install:
+    description: Whether to run mise install (set to "false" when only mise tasks are needed).
+    required: false
+    default: "true"
+  install_args:
+    description: Specific tools from mise.toml to install instead of the full toolset.
+    required: false
+    default: ""
+  cache:
+    description: Whether mise-action should read and write its tool cache.
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Install locked development tools
+      uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      with:
+        version: "2026.12.15"
+        install: ${{ inputs.install }}
+        install_args: ${{ inputs.install_args }}
+        cache: ${{ inputs.cache }}
