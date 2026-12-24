@@ -31,7 +31,7 @@ cases/
 
 [实验入口](../modules/cli/README.md#spore-实验入口)的 `regress` 逐一读取非隐藏条目，
 拒绝空集合、未知字段、无效预期和缺失或空白源码。两种模式共用同一份参考值，预期不发给被测程序。
-指定可信的编译器路径运行 `SPORE=/absolute/path/to/spore just test-spore`；三方重跑和规模结果见
+指定可信的编译器路径运行 `SPORE=/absolute/path/to/spore mise run test-spore`；三方重跑和规模结果见
 [Spore 验收记录](../docs/spore-validation.md)。
 
 ## MoonBit 元数据与执行
@@ -87,7 +87,7 @@ cases/
 
 ## 检查与来源
 
-`just test` 包含直接发现、元数据反例、历史参考与归约重放检查。聚焦运行：
+`mise run test` 包含直接发现、元数据反例、历史参考与归约重放检查。聚焦运行：
 
 ```shell
 moon test modules/cli/src/app/cases_wbtest.mbt modules/cli/src/app/regression_wbtest.mbt --target native
