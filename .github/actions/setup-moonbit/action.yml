@@ -1,0 +1,15 @@
+name: Set up MoonBit toolchain
+description: Install the pinned MoonBit compiler and core library.
+inputs:
+  version:
+    description: MoonBit toolchain version (defaults to the repository development version).
+    required: false
+    default: "0.10.18+6c83a7f62"
+runs:
+  using: composite
+  steps:
+    - name: Install MoonBit
+      uses: hustcer/setup-moonbit@87e2bdf5cf20d3b6f5c5f266a8a513f503bb5b76 # v1.25
+      with:
+        version: ${{ inputs.version }}
+        core-version: ${{ inputs.version }}

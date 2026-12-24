@@ -16,7 +16,7 @@ MoonSmith 的四个模块共用一个版本号。发布从已合入 `main` 的�
 | [CI - Tests](https://github.com/zrr1999/moonsmith/blob/main/.github/workflows/ci-tests.yml) | 双平台行为测试、Linux 覆盖率与固定旧工具链的历史复现 |
 | [CD - Publish](https://github.com/zrr1999/moonsmith/blob/main/.github/workflows/cd-publish.yml) | PR 与标签的构建、包验收和打包；标签推送时完成种子 0–99 验收与签名后发布，再核对已发布产物 |
 
-各工作流的检查结果和验收材料由对应运行保存。`All Required Checks Passed (Tests)` 和 `All Required Checks Passed (Static Checks)` 分别汇总对应工作流的上游 job，任一结果为 `failure` 时失败。合并规则还要求 `All Required Checks Passed (Policy)`。
+各工作流的检查结果和验收材料由对应运行保存。`Tests` 和 `Static checks` 分别使用 `re-actors/alls-green` 汇总对应工作流的上游 job，任一结果为 `failure`、`cancelled` 或未显式放行的 `skipped` 时失败（例如静态 CI 仅对 `merge_group` 放行跳过的 `codeql`）。合并规则还要求 `PR message`。
 推送版本标签后，构建和完整验收都通过才执行发布。
 CD 不调用测试或历史复现工作流。
 
@@ -161,9 +161,7 @@ Mooncakes 精确版本的库消费与 CLI 安装另行验收。结果与失败�
 packslip 保证安装内容与允许的签名身份一致；它不验证链接的构建来源证明，两者的区别见
 [packslip 信任说明](https://packslip.dev/docs/trust/)。
 
-packslip CLI 通过官方推荐的 [mise](https://packslip.dev/docs/install/#install-with-mise) 安装，
-下载、签名校验和 `PATH` 设置由 mise 及其官方 Action 负责；mise 与 packslip 均固定正式版本，
-两个上游 Action 均固定完整 release commit。PR 构建不执行 OIDC 签名与公开安装，这两项由标签发布执行。
+packslip CLI 与 Node.js 版本均锁定在 `mise.toml` 和 `mise.lock`，在 CI 中通过 `.github/actions/setup-tools` 调用 `jdx/mise-action` 按锁文件校验并安装，无需手写 `tool_versions`。下载、签名校验和 `PATH` 设置由 mise 及其官方 Action 负责，上游 Action 仍固定完整 release commit。PR 构建不执行 OIDC 签名与公开安装，这两项由标签发布执行。
 
 0.0.1 的双平台发行安装、库消费与重放结果见[CLI 安装验收](cli-installation-validation.md#001-发行安装验收)，
 实际安装入口见[README](https://github.com/zrr1999/moonsmith/blob/main/README.md#安装)。后续版本发布后按相同流程核对，再更新安装说明。
