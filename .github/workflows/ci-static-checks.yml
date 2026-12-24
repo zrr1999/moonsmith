@@ -90,9 +90,9 @@ jobs:
         env:
           WRANGLER_SEND_METRICS: "false"
         run: wrangler deploy --dry-run
-  # always() keeps this job running when a dependency fails, and the action below rejects failure, cancelled, and unexpected skipped.
-  required:
-    name: All Required Checks Passed (Static Checks)
+  # Keep the exact required-check name configured in the main ruleset.
+  checks:
+    name: Static checks
     needs: [pre-commit, codeql, documentation]
     if: ${{ always() }}
     runs-on: ubuntu-24.04

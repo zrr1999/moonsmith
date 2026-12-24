@@ -82,16 +82,3 @@ jobs:
           path: .artifacts/quality/
           include-hidden-files: true
           if-no-files-found: error
-  # always() keeps this job running when a dependency fails, and the action below rejects failure, cancelled, and unexpected skipped.
-  required:
-    name: All Required Checks Passed (Quality)
-    needs: [reports, workflow-audit, benchmark]
-    if: ${{ always() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Require all quality checks
-        uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
-        with:
-          jobs: ${{ toJSON(needs) }}
-          allowed-skips: ${{ github.ref != 'refs/heads/main' && 'workflow-audit' || '' }}

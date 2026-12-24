@@ -154,9 +154,9 @@ jobs:
           disable_search: true
           use_oidc: true
           fail_ci_if_error: true
-  # always() keeps this job running when a dependency fails, and the action below rejects failure, cancelled, and unexpected skipped.
-  required:
-    name: All Required Checks Passed (Tests)
+  # Keep the exact required-check name configured in the main ruleset.
+  checks:
+    name: Tests
     needs: [test, historical]
     if: ${{ always() }}
     runs-on: ubuntu-24.04

@@ -16,7 +16,7 @@ MoonSmith 的四个模块共用一个版本号。发布从已合入 `main` 的�
 | [CI - Tests](https://github.com/zrr1999/moonsmith/blob/main/.github/workflows/ci-tests.yml) | 双平台行为测试、Linux 覆盖率与固定旧工具链的历史复现 |
 | [CD - Publish](https://github.com/zrr1999/moonsmith/blob/main/.github/workflows/cd-publish.yml) | PR 与标签的构建、包验收和打包；标签推送时完成种子 0–99 验收与签名后发布，再核对已发布产物 |
 
-各工作流的检查结果和验收材料由对应运行保存。`All Required Checks Passed (Tests)` 和 `All Required Checks Passed (Static Checks)` 分别使用 `re-actors/alls-green` 汇总对应工作流的上游 job，任一结果为 `failure`、`cancelled` 或未显式放行的 `skipped` 时失败（例如静态 CI 仅对 `merge_group` 放行跳过的 `codeql`）。合并规则还要求 `All Required Checks Passed (Policy)`。
+各工作流的检查结果和验收材料由对应运行保存。`Tests` 和 `Static checks` 分别使用 `re-actors/alls-green` 汇总对应工作流的上游 job，任一结果为 `failure`、`cancelled` 或未显式放行的 `skipped` 时失败（例如静态 CI 仅对 `merge_group` 放行跳过的 `codeql`）。合并规则还要求 `PR message`。
 推送版本标签后，构建和完整验收都通过才执行发布。
 CD 不调用测试或历史复现工作流。
 
