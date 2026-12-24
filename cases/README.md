@@ -71,7 +71,7 @@ cases/
 
 ## 检查与来源
 
-`just test` 包含直接发现、元数据反例、历史参考与归约重放检查。聚焦运行：
+`mise run test` 包含直接发现、元数据反例、历史参考与归约重放检查。聚焦运行：
 
 ```shell
 moon test modules/cli/src/app/cases_wbtest.mbt modules/cli/src/app/regression_wbtest.mbt --target native
