@@ -155,8 +155,8 @@ jobs:
           use_oidc: true
           fail_ci_if_error: true
   # Keep the exact required-check name configured in the main ruleset.
-  checks:
-    name: Tests
+  required:
+    name: All Required Checks Passed (Tests)
     needs: [test, historical]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
