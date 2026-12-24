@@ -74,7 +74,7 @@
 使用 Bash、jq 和默认 Cargo 输出目录。只做双后端检查时不需要 Rust 或开发源码。
 
 ```bash
-SPORE="$SPORE" just test-spore
+SPORE="$SPORE" mise run test-spore
 out=$(mktemp -d "$PWD/runs/acceptance-XXXXXXXX")
 rev=8f91632b31f52177127ea886b3f86be9fd4c918d
 (cd "$SPORE_SRC" && cargo build --release --locked -p sporec-driver \
@@ -85,7 +85,7 @@ tool=$(jq -er 'select(.package == "zrr1999/moonsmith/examples/spore") | .path' "
 "$tool" "${observers[@]}" regress cases/spore "$out/fixed" > "$out/fixed.jsonl"
 ```
 
-`just test-spore` 检查两组固定预期、标量种子 0–7、守卫种子 0–11、原例重放、受控注入、归约与确认材料重放。
+`mise run test-spore` 检查两组固定预期、标量种子 0–7、守卫种子 0–11、原例重放、受控注入、归约与确认材料重放。
 [Linux 测试工作流](https://github.com/zrr1999/moonsmith/blob/main/.github/workflows/ci-tests.yml)按已核对发行证明的
 SHA-256 固定同版本的 Linux x86_64 musl 归档，只运行这组小规模检查。完整样本可按以下方式串行复查；
 并行度会影响超时，不能预设与首轮相同的超时种子。
