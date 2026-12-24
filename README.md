@@ -20,7 +20,7 @@
 
 支持 macOS、Linux；需 MoonBit `0.10.18+6c83a7f62` 和 C 编译器。
 选择 JS 配置时还需 Node.js；Wasm 与 Wasm GC 由 MoonBit 工具链中的 `moonrun` 执行。
-Just 用于仓库开发检查。
+[mise](mise.toml) 管理仓库开发工具与任务。
 
 从 [Mooncakes](https://mooncakes.io/docs/zrr1999/moonsmith) 安装已发布的 `0.0.1`：
 
@@ -72,7 +72,7 @@ moonsmith replay runs/task-<id>/cases/case-<id>
 仓库开发可以直接运行源码：
 
 ```shell
-just install   # 准备包索引并安装 Git hooks
+mise install && mise run install   # 安装锁定工具、准备包索引并安装 Git hooks
 moon run modules/cli/src/cmd/moonsmith --target native --deny-warn -- --help
 moon run modules/cli/src/cmd/moonsmith --target native --deny-warn -- run
 moon run modules/cli/src/cmd/moonsmith --target native --deny-warn -- run --set seed_start=42
