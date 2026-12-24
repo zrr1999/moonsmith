@@ -25,7 +25,7 @@ build:
 test:
     moon test --target native
 
-# Check Spore references, seeded comparisons, reduction and replay on an explicit target
+# Check Spore static and dynamic references, seeded comparisons, reduction and replay
 test-spore:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -34,6 +34,10 @@ test-spore:
     root=$(mktemp -d "$PWD/runs/spore-XXXXXXXX")
     moon build modules/cli/src/examples/spore --target native --deny-warn --output-json > "$root/build.jsonl"
     tool=$(jq -er 'select(."$message_type" == "artifact" and .package == "zrr1999/moonsmith/examples/spore") | .path' "$root/build.jsonl")
+    "$tool" "$compiler" static cases cases/spore-static "$root" | tee "$root/static.jsonl"
+    "$tool" "$compiler" static sample 0 6 "$root" | tee "$root/evidence.jsonl"
+    negative=$(jq -esr 'select(length == 6) | .[2] | select(.expect_accept == false and .complete) | .case' "$root/evidence.jsonl")
+    "$tool" "$compiler" static replay "$negative" | tee "$root/static-replay.jsonl"
     "$tool" "$compiler" regress cases/spore "$root" | tee "$root/fixed.jsonl"
     "$tool" "$compiler" regress cases/spore-patterns "$root" | tee "$root/patterns.jsonl"
     "$tool" "$compiler" sample 0 12 48 "$root" spore-guards-v1 | tee "$root/guards.jsonl"

@@ -2,7 +2,7 @@
 
 2026-12-23，MoonSmith 为 Spore 生成了 10,000 份不同的纯计算程序。公开 Alpha 的原生和 Rust 解释路径
 首轮有 9,962 例完整一致。同一批里的前 1,250 份源码另交给三个开发观察器，首轮有 1,248 例完整一致。
-两组都没有观察到有效输出分歧。以下结果只覆盖这个子集，不能排除共享前端或后端的共同错误。
+两组都没有观察到有效输出分歧。随后[单独检查静态语义](#静态语义与等价写法)，在规范案例之外发现两类可重放的前端推断疑点。
 
 ## 首轮结果
 
@@ -85,7 +85,8 @@ tool=$(jq -er 'select(.package == "zrr1999/moonsmith/examples/spore") | .path' "
 "$tool" "${observers[@]}" regress cases/spore "$out/fixed" > "$out/fixed.jsonl"
 ```
 
-`just test-spore` 检查两组固定预期、标量种子 0–7、守卫种子 0–11、原例重放、受控注入、归约与确认材料重放。
+`just test-spore` 检查两组动态固定预期、标量种子 0–7、守卫种子 0–11、原例重放、受控注入、归约与确认材料重放。
+静态检查另跑四个手写对照、证据种子 0–5 和一组应拒绝程序的重放。
 [Linux 测试工作流](https://github.com/zrr1999/moonsmith/blob/main/.github/workflows/ci-tests.yml)按已核对发行证明的
 SHA-256 固定同版本的 Linux x86_64 musl 归档，只运行这组小规模检查。完整样本可按以下方式串行复查；
 并行度会影响超时，不能预设与首轮相同的超时种子。
@@ -167,3 +168,80 @@ fn main() -> Int { if h: false { let e: Empty = _; 9 } else { 7 } }
 和 [S-condition-evidence](https://github.com/spore-lang/spore-spec/blob/3f82c52d5767bb104bc9d51f4a4e14666afd0b69/spec/semantics.md#s-condition-evidence)，
 成功分支有类型归约到 `Empty` 的局部证据 `h`。这两条规则的登记状态均为 `documented`。
 此处记录的是前端推断候选，不是后端值分歧，也未把拒绝当作固定回归的正确预期。
+
+## 静态语义与等价写法
+
+2026-12-24，使用上文相同的宿主、公开 Alpha 和开发版 `observe`，只做 `Check`。
+本次 native 实验入口 SHA-256 为 `ec5c5a7238f09458dc7645cd22543d27f95677bd278e08d913bbd78e20cc6999`。
+两个目标来自不同提交，但沿用同一前端实现。独立预期来自规范或按规则构造的对照，不能用两者一致代替。
+
+### 规范案例
+
+输入为 [spore-spec 3f82c52 的静态目录](https://github.com/spore-lang/spore-spec/tree/3f82c52d5767bb104bc9d51f4a4e14666afd0b69/spec/conformance/cases/static)。
+按 `spore-conform list --json` 逐例核对了 ID、源码摘要、接受性、上下文和绑定清单，类型预期取自同名 TOML。
+162 例应接受，438 例应拒绝；7 个接受例还要求精确匹配 15 个绑定类型，5 个拒绝例指定了模块身份。
+
+| 显式选择 | 公开 CLI 有效决定 | 开发观察器有效决定 | 类型匹配 | 完整匹配 | 未完成 |
+| --- | --- | --- | --- | --- | --- |
+| 仅公开 CLI | 595 | 未选择 | 未提供 | 588/600 | 12 |
+| 公开 CLI 与开发观察器 | 595 | 600 | 15/15 | 600/600 | 0 |
+
+公开 CLI 的 162 个接受例中有 8 例带警告。433 个拒绝例的首个诊断码与开发观察器相同，
+但判定只比较接受性。另 5 例仅观察器能提供所需模块身份，未替 CLI 补写观察。
+600/600 指静态要求，不包括两个 `contract` 选择点、语法结构或动态输出。规范源码不随仓库分发。
+
+### 生成对照
+
+`spore-evidence-v1` 种子 −32 至 31，每组四种写法，共 256 份不同源码。按种子升序、
+组内 `explicit`、`inferred`、`block`、`alias-inferred` 顺序直接拼接源码，SHA-256 为
+`02c7e38ac1dfb59b1848926626f4b92103233d0698d6e97c558a7f7c01ab76b4`。
+两个目标各接受 168 份、拒绝 88 份，对同一源码的决定全部一致。64 组证据均完整，
+**48 组符合预期，16 组有发现**。这不是 16 个独立缺陷。
+
+| 代表种子 | `h` | `_` | `{ h }` | `{ let copy = h; _ }` | 受影响组数 |
+| --- | --- | --- | --- | --- | --- |
+| 7：具名条件，目标为 `Empty` | 接受 | `missing_evidence` | 接受 | 接受 | 8 |
+| 6：守卫后的非零证据 | 接受 | 接受 | `ambiguous_evidence` | `ambiguous_evidence` | 8 |
+
+这两类按规则均预期接受。种子 7 的前两份源码与上文 `Empty` 对照逐字节相同。
+种子 6 在 `match` 守卫中绑定证据，后面的取余要求检查同一除数非零。另行缩小后，无需 `match` 或取余即可复现：
+
+```text
+fn f(d: Int) -> Int {
+  if Int.is_nonzero(d) {
+    let h: when (Int.is_nonzero(d)) = _;
+    let e = { h };
+    1 / d
+  } else { 0 }
+}
+```
+
+把 `{ h }` 换成 `h` 或 `(h)` 均接受。保留 `{ h }`，在除法前加 `let same: (e ~= h) = refl(h);`，
+若末项是 `1` 则接受，若是 `1 / d` 仍在除数处报歧义。反过来，将 `e`、`h` 作为两个独立的同型参数时，
+同一反身证明被拒绝。按 [S-eq-refl](https://github.com/spore-lang/spore-spec/blob/3f82c52d5767bb104bc9d51f4a4e14666afd0b69/spec/semantics.md#s-eq-refl)
+与 `S-condition-evidence`，同级候选应按定义相等合并。这里没有假设任意同类型证明都相等。
+
+16 个有发现的组分别追加重放两次，32 次均保留全部决定和判定，原始文件内容未变。
+四个仓库静态对照均符合预期。另用错误的类型预期确认 `signature` 能独立报告违反，
+用语法错误确认即使预期拒绝也只会得到 `Inconclusive`。这些对照与重放均不计入首轮。
+没有修改编译器、确认根因或将静态发现交给动态归约器。
+
+### 静态复查
+
+沿用上文 `tool`、`out`、`SPORE`、`SPORE_SRC` 和 `rev`。另将 `SPEC` 指向上述固定的规范源码目录。
+仅 CLI 的规范批次返回 3，增加观察器返回 0，生成批次及示例重放在这两个版本上返回 2。
+
+```bash
+static="$SPEC/spec/conformance/cases/static"
+paired=("$SPORE" static with-observer "$SPORE_SRC/target/release/examples/observe" "$rev")
+"$tool" "$SPORE" static cases "$static" "$out/cli" > "$out/cli.jsonl" || test "$?" = 3
+"$tool" "${paired[@]}" cases "$static" "$out/both" > "$out/both.jsonl"
+"$tool" "${paired[@]}" sample -32 64 "$out/evidence" > "$out/evidence.jsonl" || test "$?" = 2
+for seed in 6 7; do
+  saved=$(jq -er --arg id "spore-evidence-v1/$seed" 'select(.id == $id) | .case' "$out/evidence.jsonl")
+  "$tool" "${paired[@]}" replay "$saved" || test "$?" = 2
+done
+```
+
+逐行核对 `checks`、`complete` 和 `verdict`，从 `attempt.json` 追溯实际进程与诊断。
+`Finding` 可与证据不完整同时出现，不以批次退出码推断每组是否完整。

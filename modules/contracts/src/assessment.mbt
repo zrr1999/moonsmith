@@ -4,7 +4,7 @@ pub(all) enum CheckOutcome {
   Violated(FailureKind)
   NotApplicable
   Insufficient(FailureKind)
-} derive(Eq, @debug.Debug)
+} derive(Eq, @debug.Debug, ToJson)
 
 ///|
 pub(all) struct OracleResult {
@@ -12,7 +12,13 @@ pub(all) struct OracleResult {
   configuration : String
   phase : Phase
   outcome : CheckOutcome
-} derive(Eq, @debug.Debug)
+} derive(Eq, @debug.Debug, ToJson)
+
+///|
+pub extend CheckOutcome with ToJson::{to_json}
+
+///|
+pub extend OracleResult with ToJson::{to_json}
 
 ///|
 /// A snapshot of independent results; callers cannot mutate the retained array.

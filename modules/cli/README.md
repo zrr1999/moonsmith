@@ -197,6 +197,34 @@ moon run modules/cli/src/examples/spore --target native -- "$SPORE" replay "$CAS
 编译器版本、平台和 `/usr/bin/shasum -a 256` 的二进制探测。临时成品不是重放输入。
 `replay` 校验源码并使用显式选择的目标重新执行，不要求原生成器存在，也不执行记录中的命令。
 
+### Spore 静态检查
+
+`static` 只做 `Check`，不要求 `main`，不构建或执行被测程序。下例中 `tool` 是实验入口的编译成品。
+
+```bash
+"$tool" "$SPORE" static cases cases/spore-static runs/static
+"$tool" "$SPORE" static sample 0 8 runs/static
+"$tool" "$SPORE" static replay "$CASE"
+"$tool" "$SPORE" static with-observer "$OBSERVE" "$COMMIT" cases "$STATIC_DIR" runs/static
+```
+
+`cases STATIC_DIR OUTPUT` 读取[静态案例](../../cases/README.md#spore-静态参考)，
+`sample SEED COUNT OUTPUT` 按连续种子构造[证据对照组](../spore/README.md#静态证据对照)，
+数量同样为 1–10,000。默认只用 `spore check --json main.sp`。在 `static` 后加
+`with-observer OBSERVE COMMIT` 可同时指定开发版 `observe` 可执行文件和声明的完整小写提交号。
+每个检查限时 30 秒，stdout 和 stderr 各限 65,536 字节。目标必须可信，批内不得替换。
+
+普通输入由选中的每个目标独立检查；需要指定模块身份时只有观察器适用。只给 CLI 时，这类案例保留
+`UnsupportedContext`，不把普通文件误当作对应模块。指定的绑定类型也只能由观察器提供。
+每例或每组输出一行 JSON，含 `outcomes`、[逐项判断](../engine/README.md#判断与失败保持)、
+`complete`、`verdict`、案例及尝试目录。全部匹配返回 0，有违反返回 2，仅有未完成而无违反返回 3；
+三者均继续批次。输入、身份探测或存储错误终止并返回 1。静态发现不是动态输出差异，不进入 `reduce`。
+
+版本 5 在 `case.json` 保存输入、预期和观察器计划，按成员顺序保存 `original-0.sp` 等源码。
+每次尝试按相同序号隔离 `main.sp` 与可选 `request.jsonl`；`runtimes.json` 保存二进制摘要，
+`attempt.json` 保存当前目标、平台、命令、进程结果与判断。`static replay CASE` 校验原始源码，
+要求相同的观察器模式，在显式选择的工具上追加验证全部预期和关系，不需要原目录中的规范或原生成器。
+
 ### 三方开发观察器
 
 将编译器路径替换为 `observers DIRECTORY COMMIT`，其余操作相同。`DIRECTORY` 必须包含

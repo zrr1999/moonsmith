@@ -30,15 +30,7 @@ pub fn differential_assessment(
         oracle: predicate.oracle,
         configuration: second,
         phase: Execute,
-        outcome: match (values.get(first), values.get(second)) {
-          (Some(a), Some(b)) =>
-            if a == b {
-              Satisfied
-            } else {
-              Violated(Mismatch)
-            }
-          _ => Insufficient(MissingObservation)
-        },
+        outcome: compare_optional(values.get(first), values.get(second)),
       })
     }
   }

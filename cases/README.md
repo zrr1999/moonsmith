@@ -1,6 +1,6 @@
 # 固定验证案例
 
-此目录保存需要长期复用的具体输入及必要预期。每个案例包含 `case.toml` 和一份源码，
+此目录保存需要长期复用的具体输入及必要预期。每个案例包含 TOML 元数据和一份源码，
 由对应语言的验证入口直接发现和消费。普通生成性质、判定反例、重放和
 超时场景就近放在所属模块的测试中，不再维护外层 corpus 清单。
 
@@ -15,6 +15,10 @@ cases/
     <case-id>/
       case.toml
       main.sp
+  spore-static/
+    accept/ 或 reject/
+      <case-id>.toml
+      <case-id>.sp
 ```
 
 案例按语言组织，ID 保持稳定，同一输入可供多个测试使用。源码是被测输入，不加入
@@ -46,6 +50,19 @@ cases/
 拒绝空集合、未知字段、无效预期和缺失或空白源码。两种模式共用同一份参考值，预期不发给被测程序。
 指定可信的编译器路径运行 `SPORE=/absolute/path/to/spore just test-spore`；三方重跑和规模结果见
 [Spore 验收记录](../docs/spore-validation.md)。
+
+## Spore 静态参考
+
+[静态组](spore-static/)按 [spore-spec 的目录约定](https://github.com/spore-lang/spore-spec/tree/3f82c52d5767bb104bc9d51f4a4e14666afd0b69/spec/conformance)
+独立编写。`empty-alias` 在具名分支中有可用的 `Empty` 证据，`no-empty` 没有；
+`one-proof` 的局部别名和参数指向同一项，`two-proofs` 的两个独立参数则使证据搜索有歧义。
+这四例不要求动态入口，均可直接使用公开 CLI 检查。
+
+[静态入口](../modules/cli/README.md#spore-静态检查)先读 `accept` 再读 `reject`，目录决定预期。
+非隐藏条目按同名 `.sp` 和 `.toml` 配对，ID 不跨目录重复。`rules` 是非空规则 ID 列表；
+接受例可用 `[[binding]]` 指定不重复的 `name` 和精确 `type`，`[context]` 可指定 `user_module`
+或 `standard_module` 之一。外部目录由调用者提供，不作为安装依赖。入口只核对静态声明，
+不校验规则注册表、语法金树或 `implementation-defined` 的契约选择。
 
 ## MoonBit 元数据与执行
 
