@@ -86,7 +86,8 @@ tool=$(jq -er 'select(.package == "zrr1999/moonsmith/examples/spore") | .path' "
 "$tool" "${observers[@]}" regress cases/spore "$out/fixed" > "$out/fixed.jsonl"
 ```
 
-`mise run test-spore` 检查两组动态固定预期、标量种子 0–7、守卫种子 0–11、原例重放、受控注入、归约与确认材料重放。
+`mise run test-spore` 按公开 Alpha.2 的规则运行，显式选择 `spore-guards-v1` 和 `spore-evidence-v2`。
+它检查两组动态固定预期、标量种子 0–7、守卫种子 0–11、原例重放、受控注入、归约与确认材料重放。
 静态检查另跑四个手写对照、16 个生成组和一组应拒绝程序的重放。种子 −115 至 −107、−84 至 −79 和 91
 覆盖局部绑定、空消去、擦除转发、商和余数五种用途。这些是公开 Alpha 上应全部匹配的日常对照，不是下文的探索批次。
 [Linux 测试工作流](https://github.com/zrr1999/moonsmith/blob/main/.github/workflows/ci-tests.yml)按已核对发行证明的
@@ -299,7 +300,7 @@ for label in old fixed; do
   target=("$bin/spore" static with-observer "$bin/examples/observe" "$(git -C "$src" rev-parse HEAD)")
   file="$out/v2-$label.jsonl"
   code=0
-  "$tool" "${target[@]}" sample -256 512 "$out/v2-$label" > "$file" || code=$?
+  "$tool" "${target[@]}" sample -256 512 "$out/v2-$label" spore-evidence-v2 > "$file" || code=$?
   printf '%s: %d\n' "$label" "$code"
   jq -s '{groups:length, complete:map(select(.complete))|length,
     steps:map(.shape.path|map(if type=="array" then .[0] else . end))|unique|length,
@@ -309,3 +310,22 @@ done
 saved=$(jq -er 'select(.id=="spore-evidence-v2/-34") | .case' "$out/v2-old.jsonl")
 "$tool" "${target[@]}" replay "$saved"
 ```
+
+## 严格元组与有序证据
+
+这是另一组语言规则，不能用上表的预期或旧版 `tuple-shadow` 判定。`spore-evidence-v3` 沿用 v2 的作用域与用途，
+但种子 24 的两份证明现在应选首项，种子 30 的矛盾分支可以提供零的非零证明。重新生成和重放要分开：
+`static replay` 仍按保存的预期检查原件，不会把旧组改成新规则。
+
+指定同一开发提交的 `DEV_SPORE`、`OBSERVE` 与完整 `COMMIT`，另用空目录存放记录。开发编译器只作被测目标。
+
+```bash
+paired=("$DEV_SPORE" static with-observer "$OBSERVE" "$COMMIT")
+"$tool" "${paired[@]}" cases cases/spore-uniform/static "$out/uniform-static"
+"$tool" "${paired[@]}" sample -256 512 "$out/v3" spore-evidence-v3 > "$out/v3.jsonl"
+"$tool" "$DEV_SPORE" regress cases/spore-uniform/patterns "$out/uniform-patterns"
+"$tool" "$DEV_SPORE" sample 0 100 48 "$out/strict" spore-guards-v2 > "$out/strict.jsonl"
+```
+
+[固定参考](https://github.com/zrr1999/moonsmith/tree/main/cases)另有独立预期。动态 `sample` 只比较两个后端，
+即使 `Consistent` 也要另外核对算术结果和执行过的分支。

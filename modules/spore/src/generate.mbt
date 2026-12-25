@@ -2,6 +2,7 @@
 pub(all) enum Generator {
   ScalarV1
   GuardsV1
+  GuardsV2
 }
 
 ///|
@@ -9,12 +10,13 @@ pub fn Generator::identifier(self : Generator) -> String {
   match self {
     ScalarV1 => "spore-scalar-v1"
     GuardsV1 => "spore-guards-v1"
+    GuardsV2 => "spore-guards-v2"
   }
 }
 
 ///|
 pub fn parse_generator(name : String) -> Generator raise {
-  for generator in [ScalarV1, GuardsV1] {
+  for generator in [ScalarV1, GuardsV1, GuardsV2] {
     if generator.identifier() == name {
       return generator
     }
@@ -129,18 +131,17 @@ fn root(rng : @random.Rand, nodes : Int32) -> Expr {
 }
 
 ///|
-fn guarded(rng : @random.Rand, nodes : Int32) -> Expr {
-  let form : DivisorGuard = match rng.int(limit=4) {
-    0 => ZeroPattern
-    1 => NamedCondition
-    2 => TupleBinding
-    _ => GuardedArm
-  }
+fn guarded(
+  rng : @random.Rand,
+  nodes : Int32,
+  forms : Array[DivisorGuard],
+) -> Expr {
+  let form = forms[rng.int(limit=forms.length())]
   let op : Division = if rng.boolean() { Quotient } else { Remainder }
   let a = 1 + rng.int(limit=nodes - 3)
   let b = 1 + rng.int(limit=nodes - a - 2)
   let numerator = if a >= 4 && rng.boolean() {
-    guarded(rng, a)
+    guarded(rng, a, forms)
   } else {
     grow(rng, Int, 0, a)
   }
@@ -199,8 +200,24 @@ pub fn synthesize(
   let rng = seed_stream(seed)
   let body = match generator {
     ScalarV1 => root(rng, max_nodes)
-    GuardsV1 if max_nodes >= 4 => guarded(rng, max_nodes)
-    GuardsV1 => fail("guarded Spore division requires at least 4 nodes")
+    GuardsV1 | GuardsV2 if max_nodes < 4 =>
+      fail("guarded Spore division requires at least 4 nodes")
+    GuardsV1 =>
+      guarded(rng, max_nodes, [
+        ZeroPattern,
+        NamedCondition,
+        TupleBinding,
+        GuardedArm,
+      ])
+    GuardsV2 =>
+      guarded(rng, max_nodes, [
+        ZeroPattern,
+        NamedCondition,
+        TupleSubject,
+        GuardedArm,
+        PredicateAlias,
+        InductorAlias,
+      ])
   }
   guard body.check() is Some(program) else {
     fail("ill-typed Spore program at seed \{seed}")

@@ -123,8 +123,36 @@ test "proof search respects polarity, subject identity, aliases and independent 
   assert_true(copied.checks(scope, goal, erased=false))
   scope.push(given.introduce(scope))
   assert_true(Proof::Local(2).checks(scope, goal, erased=false))
-  assert_false(Proof::Copy(2, Infer).checks(scope, goal, erased=false))
-  assert_false(request.checks(scope, goal, erased=true))
+  assert_true(Proof::Copy(2, Infer).checks(scope, goal, erased=false))
+  assert_true(request.checks(scope, goal, erased=true))
+  @debug.assert_eq(
+    EvidenceVersion::EvidenceV3.select(scope, goal, erased=true),
+    Some(0),
+  )
+  assert_false(request.checks(scope, goal, erased=true, version=EvidenceV2))
+}
+
+///|
+test "the version fixes the policy, not the seed or compiler response" {
+  for seed in [24, 30] {
+    let old = evidence_group(seed, version=EvidenceV2)
+    let current = evidence_group(seed)
+    @debug.assert_eq(old.shape, current.shape)
+    @debug.assert_eq(old.id, "spore-evidence-v2/\{seed}")
+    assert_false(old.expect_accept)
+    assert_true(current.expect_accept)
+  }
+  let scope = [Frame::Parameter(0, erased=true).introduce([])]
+  scope.push(Frame::Parameter(0, erased=false).introduce(scope))
+  let version = EvidenceVersion::EvidenceV3
+  @debug.assert_eq(
+    version.select(scope, Holds(Nonzero, 0), erased=true),
+    Some(0),
+  )
+  @debug.assert_eq(
+    version.select(scope, Holds(Nonzero, 0), erased=false),
+    Some(1),
+  )
 }
 
 ///|
@@ -158,7 +186,7 @@ test "evidence groups explore bounded combinations, not just new constants" {
       guard shape.get("consumer") is Some(String(kind)) else {
         fail("missing Empty consumer")
       }
-      @debug.assert_eq(group.expect_accept, kind == "Eliminate")
+      assert_true(group.expect_accept)
       empty_uses[kind] = ()
     }
     let sources = group.members.map(item => item.source)
@@ -175,7 +203,7 @@ test "evidence groups explore bounded combinations, not just new constants" {
   })
   for seed in [-2147483648, -1, 0, 2147483647] {
     let group = evidence_group(seed)
-    @debug.assert_eq(group.id, "spore-evidence-v2/\{seed}")
+    @debug.assert_eq(group.id, "spore-evidence-v3/\{seed}")
     @debug.assert_eq(group.to_json(), evidence_group(seed).to_json())
   }
 }

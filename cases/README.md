@@ -11,11 +11,11 @@ cases/
     <case-id>/
       case.toml
       main.mbt
-  spore/ 或 spore-patterns/
+  spore/、spore-patterns/ 或 spore-uniform/patterns/
     <case-id>/
       case.toml
       main.sp
-  spore-static/
+  spore-static/ 或 spore-uniform/static/
     accept/ 或 reject/
       <case-id>.toml
       <case-id>.sp
@@ -39,12 +39,17 @@ cases/
 | 案例 | 检查点 | 预期推导 |
 | --- | --- | --- |
 | `guarded-capture` | `match` 守卫提供非零证据，闭包捕获除数 | −29 = (−6) × 5 + 1，零分支返回 1，合成 51 |
-| `tuple-shadow` | 元组条件短路，失败分支恢复外层同名绑定 | 整除得 6，余数非零和除数为零分别取外层 5、7，合成 657 |
+| `tuple-shadow` | 按旧规则短路，失败分支恢复外层同名绑定 | 整除得 6，余数非零和除数为零分别取外层 5、7，合成 657 |
 | `ordered-generic` | 泛型构造器、重叠模式与守卫失败后继续匹配 | 零、负数、正数和关闭分支分别得 6、2、4、0，合成 624 |
 | `recursive-digits` | 自定义归纳类型沿尾部结构递归 | 从左到右读入 3、8，得 38 |
 | `erased-remainder` | 具名条件证据传入擦除参数 | −(2⁶⁴ + 1) 除以 −7 的余数为 4，零分支取 8，合成 48 |
 | `default-record` | 记录默认模式与显式零模式 | 通过时分别取余数 3 和零分支 8，未通过时取字段 5，合成 385 |
 | `inferred-index` | 闭包读取从记录类型推断的布尔索引 | 假、真分别选择 9、4，合成 94 |
+
+[严格元组组](spore-uniform/patterns/)单独运行，不替换公开 Alpha.2 的参考。
+新版 `tuple-shadow` 构造元组时比较外层 `x` 与 `n`，成功后用内层 `x` 作除数，结果仍为 657。
+`strict-subject` 用本地 `Ref` 记录求值顺序：两个主语分量记下 1、2，第二臂的守卫即使首项为假，
+后项仍记下 3。兜底臂读到 123，无需外部输入。
 
 [实验入口](../modules/cli/README.md#spore-实验入口)的 `regress` 逐一读取非隐藏条目，
 拒绝空集合、未知字段、无效预期和缺失或空白源码。两种模式共用同一份参考值，预期不发给被测程序。
@@ -55,8 +60,12 @@ cases/
 
 [静态组](spore-static/)按 [spore-spec 的目录约定](https://github.com/spore-lang/spore-spec/tree/3f82c52d5767bb104bc9d51f4a4e14666afd0b69/spec/conformance)
 独立编写。`empty-alias` 在具名分支中有可用的 `Empty` 证据，`no-empty` 没有；
-`one-proof` 的局部别名和参数指向同一项，`two-proofs` 的两个独立参数则使证据搜索有歧义。
-这四例不要求动态入口，均可直接使用公开 CLI 检查。
+`one-proof` 的局部别名和参数指向同一项，`two-proofs` 的两个独立参数按旧规则使证据搜索有歧义。
+这四例不要求动态入口，均可直接使用公开 Alpha.2 CLI 检查。
+
+[有序证据组](spore-uniform/static/)的 `two-proofs` 要求自动补全选第一个参数 `z`；
+`second-proof` 要求用 `refl` 把它当作第二个参数 `a`，应拒绝。`sibling-proof` 也应拒绝：
+构造元组时，前项的非零测试还不能为后项的取余运算提供证据。
 
 [静态入口](../modules/cli/README.md#spore-静态检查)先读 `accept` 再读 `reject`，目录决定预期。
 非隐藏条目按同名 `.sp` 和 `.toml` 配对，ID 不跨目录重复。`rules` 是非空规则 ID 列表；

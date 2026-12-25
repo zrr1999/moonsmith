@@ -45,16 +45,18 @@ test "simplification preserves closure, result type and lexical scope" {
   assert_true(call.candidates().any(p => p.body is Flag(true)))
   let branch = Expr::Branch(Flag(true), Num(42N), Num(7N)).check().unwrap()
   assert_true(branch.candidates().any(p => p.body is Num(42N)))
-  for seed = 0; seed < 24; seed = seed + 1 {
-    let (initial, _) = synthesize(seed, max_nodes=32)
-    let seen : Map[String, Unit] = Map([])
-    for candidate in initial.candidates() {
-      assert_true(
-        candidate.body.check() is Some(p) && p.result == initial.result,
-      )
-      assert_true(candidate.smaller(initial))
-      assert_false(seen.contains(candidate.emit()))
-      seen[candidate.emit()] = ()
+  for generator in [Generator::ScalarV1, GuardsV1, GuardsV2] {
+    for seed = 0; seed < 24; seed = seed + 1 {
+      let (initial, _) = synthesize(seed, max_nodes=32, generator~)
+      let seen : Map[String, Unit] = Map([])
+      for candidate in initial.candidates() {
+        assert_true(
+          candidate.body.check() is Some(p) && p.result == initial.result,
+        )
+        assert_true(candidate.smaller(initial))
+        assert_false(seen.contains(candidate.emit()))
+        seen[candidate.emit()] = ()
+      }
     }
   }
 }

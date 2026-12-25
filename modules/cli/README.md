@@ -180,7 +180,8 @@ moon run modules/cli/src/examples/spore --target native -- "$SPORE" replay "$CAS
 
 `sample SEED COUNT NODES OUTPUT [GENERATOR]` 依次接收起始种子、数量（1–10,000）、
 每份程序的节点上限、输出目录和可选[生成器](../spore/README.md#确定性生成)。省略时仍用
-`spore-scalar-v1`（1–96 节点）；`spore-guards-v1`（4–96 节点）专测带非零证据的商余运算。
+`spore-scalar-v1`（1–96 节点）。商余生成器使用 4–96 个节点：公开 Alpha.2 使用 `spore-guards-v1`，
+严格元组使用 `spore-guards-v2`，对应的固定参考目录为 `cases/spore-uniform/patterns`。
 同一批次在开始时探测一次目标身份，期间不得替换可执行文件。逐种子保存案例与执行记录，
 不跳过失败的配置。批次有任一有效分歧返回 2，否则有未完成比较返回 3，全部一致返回 0。
 
@@ -203,14 +204,17 @@ moon run modules/cli/src/examples/spore --target native -- "$SPORE" replay "$CAS
 
 ```bash
 "$tool" "$SPORE" static cases cases/spore-static runs/static
-"$tool" "$SPORE" static sample 0 8 runs/static
+"$tool" "$SPORE" static sample 0 8 runs/static spore-evidence-v2
+"$tool" "$DEV_SPORE" static cases cases/spore-uniform/static runs/uniform
+"$tool" "$DEV_SPORE" static sample 0 8 runs/uniform spore-evidence-v3
 "$tool" "$SPORE" static replay "$CASE"
 "$tool" "$SPORE" static with-observer "$OBSERVE" "$COMMIT" cases "$STATIC_DIR" runs/static
 ```
 
 `cases STATIC_DIR OUTPUT` 读取[静态案例](../../cases/README.md#spore-静态参考)，
-`sample SEED COUNT OUTPUT` 按连续种子构造[证据对照组](../spore/README.md#静态证据对照)，
-数量同样为 1–10,000。每组 ID 为 `spore-evidence-v2/<seed>`，`shape` 记录作用域路径和证明用途，
+`sample SEED COUNT OUTPUT [GENERATOR]` 按连续种子构造[证据对照组](../spore/README.md#静态证据对照)，
+数量同样为 1–10,000。默认 `spore-evidence-v3` 按顺序选证明，`spore-evidence-v2` 保留旧版唯一性要求。
+版本由调用者选择，不根据目标的版本或响应调整预期。每组 ID 为 `<generator>/<seed>`，`shape` 记录作用域路径和证明用途，
 不作为判定依据。外部案例和旧版记录没有这项信息，摘要中为 `null`。
 默认只用 `spore check --json main.sp`。在 `static` 后加
 `with-observer OBSERVE COMMIT` 可同时指定开发版 `observe` 可执行文件和声明的完整小写提交号。

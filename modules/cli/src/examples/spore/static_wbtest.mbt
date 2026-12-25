@@ -65,6 +65,15 @@ async test "static differences stay in Check and a replay takes fresh evidence" 
   @debug.assert_eq(cli([binary, "static", "replay", directory]), 1)
   @debug.assert_eq(@host.list_directory("\{directory}/attempts").length(), 2)
   @debug.assert_eq(cli([binary, "static", "sample", "2147483647", "2", out]), 1)
+  @debug.assert_eq(
+    cli([binary, "static", "sample", "24", "1", out, "spore-evidence-v2"]),
+    2,
+  )
+  @debug.assert_eq(cli([binary, "static", "sample", "24", "1", out]), 0)
+  @debug.assert_eq(
+    cli([binary, "static", "sample", "24", "1", out, "unknown"]),
+    1,
+  )
   @debug.assert_eq(cli([binary, "static"]), 1)
 }
 
