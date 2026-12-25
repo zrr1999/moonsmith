@@ -8,6 +8,7 @@ pub(all) struct CheckSource {
 pub(all) struct CheckCase {
   id : String
   rules : Array[String]
+  shape : Json?
   expect_accept : Bool
   expected_types : Map[String, String]
   context : Map[String, String]

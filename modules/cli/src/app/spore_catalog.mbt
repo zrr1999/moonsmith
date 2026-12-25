@@ -53,6 +53,7 @@ fn static_case(
   {
     id,
     rules,
+    shape: None,
     expect_accept,
     expected_types,
     context,

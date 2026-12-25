@@ -176,6 +176,18 @@ fn Expr::shape(self : Expr) -> (Int32, Int32) {
 }
 
 ///|
+fn seed_stream(seed : Int32) -> @random.Rand {
+  let bytes = Bytes::makei(32, i => {
+    if i < 4 {
+      (seed >> (i * 8)).to_byte()
+    } else {
+      0
+    }
+  })
+  @random.Rand::chacha8(seed=bytes)
+}
+
+///|
 pub fn synthesize(
   seed : Int32,
   max_nodes~ : Int32,
@@ -184,14 +196,7 @@ pub fn synthesize(
   guard max_nodes >= 1 && max_nodes <= 96 else {
     fail("Spore node budget must be between 1 and 96")
   }
-  let bytes = Bytes::makei(32, i => {
-    if i < 4 {
-      (seed >> (i * 8)).to_byte()
-    } else {
-      0
-    }
-  })
-  let rng = @random.Rand::chacha8(seed=bytes)
+  let rng = seed_stream(seed)
   let body = match generator {
     ScalarV1 => root(rng, max_nodes)
     GuardsV1 if max_nodes >= 4 => guarded(rng, max_nodes)

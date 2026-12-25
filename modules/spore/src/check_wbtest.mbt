@@ -108,16 +108,74 @@ test "the static observer accepts only a static envelope and exposes its actual 
 }
 
 ///|
-test "evidence groups vary one proof at a time under a fixed static expectation" {
-  let expected = [true, true, false, true, true, false, true, true]
-  for seed in [-2147483648, -1, 0, 1, 2, 3, 4, 5, 6, 7, 16, 31, 2147483647] {
+test "proof search respects polarity, subject identity, aliases and independent parameters" {
+  let scope : Array[Evidence] = []
+  let goal = Goal::Holds(Nonzero, 0)
+  let given = Frame::Parameter(0, erased=false)
+  let request = Proof::Infer
+  scope.push(given.introduce(scope))
+  scope.push(Frame::Failure(Pair).introduce(scope))
+  scope.push(Frame::Alias(0).introduce(scope))
+  assert_true(request.checks(scope, Refutes(Pair, 1), erased=false))
+  assert_false(request.checks(scope, Holds(Pair, 1), erased=false))
+  assert_false(request.checks(scope, Holds(Nonzero, 1), erased=true))
+  let copied = Proof::Copy(2, Copy(3, Infer))
+  assert_true(copied.checks(scope, goal, erased=false))
+  scope.push(given.introduce(scope))
+  assert_true(Proof::Local(2).checks(scope, goal, erased=false))
+  assert_false(Proof::Copy(2, Infer).checks(scope, goal, erased=false))
+  assert_false(request.checks(scope, goal, erased=true))
+}
+
+///|
+test "an erased argument may use a witness that a runtime let cannot read" {
+  let scope = [Frame::Parameter(0, erased=true).introduce([])]
+  for proof in [Proof::Local(0), Infer, Block(Local(0)), Copy(0, Infer)] {
+    assert_true(proof.checks(scope, Holds(Nonzero, 0), erased=true))
+    assert_false(proof.checks(scope, Holds(Nonzero, 0), erased=false))
+  }
+}
+
+///|
+test "evidence groups explore bounded combinations, not just new constants" {
+  let paths : Map[String, Unit] = Map([])
+  let empty_uses : Map[String, Unit] = Map([])
+  for seed = -128; seed < 128; seed = seed + 1 {
     let group = evidence_group(seed)
-    @debug.assert_eq(group.expect_accept, expected[seed & 7])
-    @debug.assert_eq(group.to_json(), evidence_group(seed).to_json())
+    guard group.shape is Some(Object(shape)) &&
+      shape.get("path") is Some(Array(path)) else {
+      fail("missing scope path")
+    }
+    assert_true(path.length() >= 1 && path.length() <= 6)
+    let steps = path.map(frame => {
+      match frame {
+        Array([tag, ..]) => tag
+        _ => frame
+      }
+    })
+    paths[Json::array(steps).stringify()] = ()
+    if shape.get("target") is Some(String("Empty")) {
+      guard shape.get("consumer") is Some(String(kind)) else {
+        fail("missing Empty consumer")
+      }
+      @debug.assert_eq(group.expect_accept, kind == "Eliminate")
+      empty_uses[kind] = ()
+    }
     let sources = group.members.map(item => item.source)
     @debug.assert_eq(sources.length(), 4)
     for source in sources {
       @debug.assert_eq(sources.filter(other => source == other).length(), 1)
     }
+  }
+  assert_true(paths.length() > 128)
+  @debug.assert_eq(empty_uses, {
+    "Eliminate": (),
+    "Quotient": (),
+    "Remainder": (),
+  })
+  for seed in [-2147483648, -1, 0, 2147483647] {
+    let group = evidence_group(seed)
+    @debug.assert_eq(group.id, "spore-evidence-v2/\{seed}")
+    @debug.assert_eq(group.to_json(), evidence_group(seed).to_json())
   }
 }

@@ -3,6 +3,7 @@
 2026-12-23，MoonSmith 为 Spore 生成了 10,000 份不同的纯计算程序。公开 Alpha 的原生和 Rust 解释路径
 首轮有 9,962 例完整一致。同一批里的前 1,250 份源码另交给三个开发观察器，首轮有 1,248 例完整一致。
 两组都没有观察到有效输出分歧。随后[单独检查静态语义](#静态语义与等价写法)，在规范案例之外发现两类可重放的前端推断疑点。
+[组合式生成器](#组合式证据生成)在新的上下文里再次触发了这两类异常，还找到了本应被拒绝的零除数调用。
 
 ## 首轮结果
 
@@ -86,7 +87,8 @@ tool=$(jq -er 'select(.package == "zrr1999/moonsmith/examples/spore") | .path' "
 ```
 
 `mise run test-spore` 检查两组动态固定预期、标量种子 0–7、守卫种子 0–11、原例重放、受控注入、归约与确认材料重放。
-静态检查另跑四个手写对照、证据种子 0–5 和一组应拒绝程序的重放。
+静态检查另跑四个手写对照、16 个生成组和一组应拒绝程序的重放。种子 −115 至 −107、−84 至 −79 和 91
+覆盖局部绑定、空消去、擦除转发、商和余数五种用途。这些是公开 Alpha 上应全部匹配的日常对照，不是下文的探索批次。
 [Linux 测试工作流](https://github.com/zrr1999/moonsmith/blob/main/.github/workflows/ci-tests.yml)按已核对发行证明的
 SHA-256 固定同版本的 Linux x86_64 musl 归档，只运行这组小规模检查。完整样本可按以下方式串行复查；
 并行度会影响超时，不能预设与首轮相同的超时种子。
@@ -191,9 +193,10 @@ fn main() -> Int { if h: false { let e: Empty = _; 9 } else { 7 } }
 但判定只比较接受性。另 5 例仅观察器能提供所需模块身份，未替 CLI 补写观察。
 600/600 指静态要求，不包括两个 `contract` 选择点、语法结构或动态输出。规范源码不随仓库分发。
 
-### 生成对照
+### 早期生成对照
 
-`spore-evidence-v1` 种子 −32 至 31，每组四种写法，共 256 份不同源码。按种子升序、
+`spore-evidence-v1` 从八种预写结构中选择一种，再替换常量、条件和证明表达式。
+种子 −32 至 31，每组四种写法，共 256 份不同源码。按种子升序、
 组内 `explicit`、`inferred`、`block`、`alias-inferred` 顺序直接拼接源码，SHA-256 为
 `02c7e38ac1dfb59b1848926626f4b92103233d0698d6e97c558a7f7c01ab76b4`。
 两个目标对同一源码的决定全部一致：各接受 168 份、拒绝 88 份。拒绝中 64 份符合预期，
@@ -229,7 +232,9 @@ fn f(d: Int) -> Int {
 
 ### 静态复查
 
-沿用上文 `tool`、`out`、`SPORE`、`SPORE_SRC` 和 `rev`。另将 `SPEC` 指向上述固定的规范源码目录。
+沿用上文 `tool`、`out`、`SPORE`、`SPORE_SRC` 和 `rev`，将 `SPEC` 指向上述固定的规范源码目录。
+只有重新生成 v1 需要 `v1_tool`：在 [MoonSmith da20afc](https://github.com/zrr1999/moonsmith/tree/da20afca061034d2abf7038e5f7127c108a5cdf0)
+上用相同的 `moon build` 命令构建旧入口。已有案例直接用当前入口重放。
 仅 CLI 的规范批次返回 3，增加观察器返回 0，生成批次及示例重放在这两个版本上返回 2。
 
 ```bash
@@ -237,7 +242,7 @@ static="$SPEC/spec/conformance/cases/static"
 paired=("$SPORE" static with-observer "$SPORE_SRC/target/release/examples/observe" "$rev")
 "$tool" "$SPORE" static cases "$static" "$out/cli" > "$out/cli.jsonl" || test "$?" = 3
 "$tool" "${paired[@]}" cases "$static" "$out/both" > "$out/both.jsonl"
-"$tool" "${paired[@]}" sample -32 64 "$out/evidence" > "$out/evidence.jsonl" || test "$?" = 2
+"$v1_tool" "${paired[@]}" sample -32 64 "$out/evidence" > "$out/evidence.jsonl" || test "$?" = 2
 for seed in 6 7; do
   saved=$(jq -er --arg id "spore-evidence-v1/$seed" 'select(.id == $id) | .case' "$out/evidence.jsonl")
   "$tool" "${paired[@]}" replay "$saved" || test "$?" = 2
@@ -246,3 +251,61 @@ done
 
 逐行核对 `checks`、`complete` 和 `verdict`，从 `attempt.json` 追溯实际进程与诊断。
 `Finding` 可与证据不完整同时出现，不以批次退出码推断每组是否完整。
+
+## 组合式证据生成
+
+2026-12-25，用 `spore-evidence-v2` 从空作用域逐步引入证据，在同一使用处生成四种证明表达式。
+预期由[证明环境和用途](https://github.com/zrr1999/moonsmith/blob/main/modules/spore/README.md#静态证据对照)推导，
+不从固定对照或任何一个目标读取。种子 −256 至 255 共 512 组，373 组应接受，139 组应拒绝。
+
+- 只看引入证据的步骤种类和先后顺序，共 **342 种序列**。保留谓词、参数和别名指向后有 417 条不同的 `shape.path`。
+  再区分使用哪份证明、目标类型、用途和闭包位置，得到 473 种 `shape`。这些统计都不计常量和标量子树的变化。
+- 2,048 份源码逐字节互异；按上文的种子和组内顺序拼接，SHA-256 为
+  `0ac34e08c065b23a7a39cde1fd88c41f5084a67bb60ea3b3f90ca375daffb6f3`。
+  两个版本的原始源码与预期逐组相同，实验入口 SHA-256 为
+  `d22e4c17f1b03c9247ff169edd7922c7dd727114d7886a91dda5ead281d15376`。
+
+每个版本用同一提交的 `spore check` 和 `observe`，各自执行 2,048 次静态检查。两条路径共享前端，
+对每份源码的接受性和拒绝时的首个诊断码均相同，下表按源码计一次。全部组证据完整。
+
+| Spore 提交 | 符合预期的组 | 有发现的组 | 意外拒绝的源码 | 意外接受的源码 |
+| --- | --- | --- | --- | --- |
+| [8f91632](https://github.com/spore-lang/spore/tree/8f91632b31f52177127ea886b3f86be9fd4c918d) | 323 | 189 | 306 | 38 |
+| [04fea4f](https://github.com/spore-lang/spore/tree/04fea4fefab00c715e55407e42bafbe1251b4531) | 512 | 0 | 0 | 0 |
+
+旧版意外拒绝中，288 份报 `ambiguous_evidence`，18 份报 `missing_evidence`。例如种子 3 在守卫中取得
+非零证据，进入闭包后用纯块或局部别名包装证明，随后的除法报歧义。种子 −34 在元组成功分支内嵌套
+假条件、闭包和匿名非零测试，空匹配前只有直接推断 `Empty` 的写法缺少证据。
+另外 13 组共 38 份源码被意外接受，均在已知假条件下用零作除数。按
+[S-integer-division](https://github.com/spore-lang/spore-spec/blob/8a6f7d91c935c2d2eb39132f58834dd674066a8d/spec/semantics.md#s-integer-division)，
+即使已有 `Empty` 证明也必须拒绝这些调用。
+
+将旧版 189 个有发现的组以及上文全部 64 个 v1 组按保存的源码在修复版上分别重放，253 组均符合预期。
+重放不计入首轮。组数不是独立缺陷数，静态检查不验证运行时行为。
+
+### 复查组合与判定
+
+沿用当前 `tool` 和 `out`。令 `SPORE_SRC` 和 `FIXED_SRC` 分别指向上表两份干净的源码目录。
+使用 Cargo 1.95.0 的默认 debug 输出目录，保持上文的静态预算。两个开发版本仅作本次对照目标。
+首轮旧版返回 2，修复版返回 0。循环结束后，用修复版重放旧版的种子 −34。
+
+```bash
+for label in old fixed; do
+  src=$SPORE_SRC
+  if [ "$label" = fixed ]; then src=$FIXED_SRC; fi
+  (cd "$src" && cargo build --locked -p spore --bin spore && \
+    cargo build --locked -p sporec-driver --example observe)
+  bin=$src/target/debug
+  target=("$bin/spore" static with-observer "$bin/examples/observe" "$(git -C "$src" rev-parse HEAD)")
+  file="$out/v2-$label.jsonl"
+  code=0
+  "$tool" "${target[@]}" sample -256 512 "$out/v2-$label" > "$file" || code=$?
+  printf '%s: %d\n' "$label" "$code"
+  jq -s '{groups:length, complete:map(select(.complete))|length,
+    steps:map(.shape.path|map(if type=="array" then .[0] else . end))|unique|length,
+    paths:map(.shape.path)|unique|length, shapes:map(.shape)|unique|length,
+    matches:map(select(.verdict=="Match"))|length}' "$file"
+done
+saved=$(jq -er 'select(.id=="spore-evidence-v2/-34") | .case' "$out/v2-old.jsonl")
+"$tool" "${target[@]}" replay "$saved"
+```

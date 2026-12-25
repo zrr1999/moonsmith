@@ -54,8 +54,14 @@ root=$(mktemp -d "$PWD/runs/spore-XXXXXXXX")
 moon build modules/cli/src/examples/spore --target native --deny-warn --output-json > "$root/build.jsonl"
 tool=$(jq -er 'select(."$message_type" == "artifact" and .package == "zrr1999/moonsmith/examples/spore") | .path' "$root/build.jsonl")
 "$tool" "$compiler" static cases cases/spore-static "$root" | tee "$root/static.jsonl"
-"$tool" "$compiler" static sample 0 6 "$root" | tee "$root/evidence.jsonl"
-negative=$(jq -esr 'select(length == 6) | .[2] | select(.expect_accept == false and .complete) | .case' "$root/evidence.jsonl")
+"$tool" "$compiler" static sample -115 9 "$root" | tee "$root/evidence.jsonl"
+"$tool" "$compiler" static sample -84 6 "$root" | tee -a "$root/evidence.jsonl"
+"$tool" "$compiler" static sample 91 1 "$root" | tee -a "$root/evidence.jsonl"
+negative=$(jq -esr '
+  select(length == 16 and all(.[]; .complete and .verdict == "Match" and .shape.path != null))
+  | select(map(.shape.consumer) | unique == ["Bind", "Eliminate", "Forward", "Quotient", "Remainder"])
+  | select(any(.[]; .expect_accept)) | first(.[] | select(.expect_accept == false)) | .case
+' "$root/evidence.jsonl")
 "$tool" "$compiler" static replay "$negative" | tee "$root/static-replay.jsonl"
 "$tool" "$compiler" regress cases/spore "$root" | tee "$root/fixed.jsonl"
 "$tool" "$compiler" regress cases/spore-patterns "$root" | tee "$root/patterns.jsonl"

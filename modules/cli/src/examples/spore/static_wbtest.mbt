@@ -46,6 +46,8 @@ async test "static differences stay in Check and a replay takes fresh evidence" 
     Finding({ phase: Check, configuration: "cli/inferred", kind: Mismatch, }),
   )
   @debug.assert_eq(result["complete"], true)
+  assert_true(input.shape is Some(_))
+  @debug.assert_eq(result.get("shape"), input.shape)
   @debug.assert_eq(observations.length(), 4)
   for i, o in observations {
     assert_true(o.phase == Check && o.injected_stdout is None)
@@ -64,6 +66,24 @@ async test "static differences stay in Check and a replay takes fresh evidence" 
   @debug.assert_eq(@host.list_directory("\{directory}/attempts").length(), 2)
   @debug.assert_eq(cli([binary, "static", "sample", "2147483647", "2", out]), 1)
   @debug.assert_eq(cli([binary, "static"]), 1)
+}
+
+///|
+async test "v5 static replay needs neither a shape nor the original generator" {
+  let base = @fs.tmpdir(prefix="spore-v5")
+  defer @host.remove_tree(base)
+  let binary = checking_cli(base)
+  let group = @model.evidence_group(7)
+  let directory = @artifacts.create_spore_checks(
+    base,
+    { ..group, id: "retired/0", shape: None, },
+    with_observer=false,
+  )
+  @debug.assert_eq(cli([binary, "static", "replay", directory]), 0)
+  let attempt = single_attempt(directory)
+  for i, item in group.members {
+    @debug.assert_eq(@host.read_text("\{attempt}/\{i}/main.sp"), item.source)
+  }
 }
 
 ///|

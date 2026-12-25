@@ -116,6 +116,7 @@ async fn execute_checks(
   let verdict = @engine.summarize(assessment)
   let summary : Json = {
     "id": input.id,
+    "shape": input.shape.unwrap_or(Json::null()),
     "case": directory,
     "attempt": attempt,
     "expect_accept": input.expect_accept,

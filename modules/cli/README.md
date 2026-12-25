@@ -210,7 +210,9 @@ moon run modules/cli/src/examples/spore --target native -- "$SPORE" replay "$CAS
 
 `cases STATIC_DIR OUTPUT` 读取[静态案例](../../cases/README.md#spore-静态参考)，
 `sample SEED COUNT OUTPUT` 按连续种子构造[证据对照组](../spore/README.md#静态证据对照)，
-数量同样为 1–10,000。默认只用 `spore check --json main.sp`。在 `static` 后加
+数量同样为 1–10,000。每组 ID 为 `spore-evidence-v2/<seed>`，`shape` 记录作用域路径和证明用途，
+不作为判定依据。外部案例和旧版记录没有这项信息，摘要中为 `null`。
+默认只用 `spore check --json main.sp`。在 `static` 后加
 `with-observer OBSERVE COMMIT` 可同时指定开发版 `observe` 可执行文件和声明的完整小写提交号。
 每个检查限时 30 秒，stdout 和 stderr 各限 65,536 字节。目标必须可信，批内不得替换。
 
@@ -224,6 +226,7 @@ moon run modules/cli/src/examples/spore --target native -- "$SPORE" replay "$CAS
 每次尝试按相同序号隔离 `main.sp` 与可选 `request.jsonl`；`runtimes.json` 保存二进制摘要，
 `attempt.json` 保存当前目标、平台、命令、进程结果与判断。`static replay CASE` 校验原始源码，
 要求相同的观察器模式，在显式选择的工具上追加验证全部预期和关系，不需要原目录中的规范或原生成器。
+旧 `spore-evidence-v1` 案例仍按保存的源码重放；用相同种子重新 `sample` 得到的是新版本的程序。
 
 ### 三方开发观察器
 
