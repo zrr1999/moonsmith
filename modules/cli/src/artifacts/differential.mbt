@@ -67,6 +67,7 @@ async fn verify_materials(
 ///|
 pub async fn original_environment(
   directory : String,
+  version~ : Int32 = 2,
 ) -> (@contracts.ProcessEvidence?, Array[@contracts.ProcessEvidence]?) {
   let mut original : @contracts.ProcessEvidence? = None
   let mut runtimes : Array[@contracts.ProcessEvidence]? = None
@@ -78,7 +79,7 @@ pub async fn original_environment(
     let attempt : @contracts.DifferentialAttempt = @json.from_json(
       @json.parse(@host.read_text(path)),
     )
-    guard attempt.format_version == 2 else {
+    guard attempt.format_version == version else {
       fail("unsupported attempt format at \{path}")
     }
     if attempt.purpose == "original" {

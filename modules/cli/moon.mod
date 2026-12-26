@@ -18,6 +18,7 @@ import {
   "zrr1999/moonsmith-contracts@0.0.1",
   "zrr1999/moonsmith-engine@0.0.1",
   "zrr1999/moonsmith-moonbit@0.0.1",
+  "zrr1999/moonsmith-spore@0.0.1",
   "moonbitlang/async@0.22.6",
   "moonbit-community/toml@0.5.0",
 }
