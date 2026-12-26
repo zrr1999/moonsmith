@@ -43,6 +43,31 @@ run = "moon build --target native --deny-warn"
 description = "Run behavior tests"
 run = "moon test --target native"
 
+[tasks.test-spore]
+description = "Check Spore references, seeded comparisons, reduction and replay on an explicit target"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+compiler="${SPORE:?set SPORE to a trusted compiler path}"
+mkdir -p runs
+root=$(mktemp -d "$PWD/runs/spore-XXXXXXXX")
+moon build modules/cli/src/examples/spore --target native --deny-warn --output-json > "$root/build.jsonl"
+tool=$(jq -er 'select(."$message_type" == "artifact" and .package == "zrr1999/moonsmith/examples/spore") | .path' "$root/build.jsonl")
+"$tool" "$compiler" regress cases/spore "$root" | tee "$root/fixed.jsonl"
+"$tool" "$compiler" sample 0 8 48 "$root" | tee "$root/generated.jsonl"
+first=$(jq -esr 'select(length == 8) | .[0].case' "$root/generated.jsonl")
+"$tool" "$compiler" replay "$first" | tee "$root/replay.jsonl"
+result=0
+"$tool" "$compiler" inject 0 48 "$root" > "$root/injected.json" || result=$?
+test "$result" -eq 2
+original=$(jq -er 'select(.injected) | .attempt' "$root/injected.json")
+"$tool" "$compiler" reduce "$original" 16 | tee "$root/reduction.json"
+confirmed=$(jq -er 'select(.best_cost.nodes < .original_cost.nodes and .confirmation == "Preserved") | .confirmation_attempt' "$root/reduction.json")
+result=0
+"$tool" "$compiler" replay "$confirmed" > "$root/confirmed-replay.json" || result=$?
+test "$result" -eq 2
+'''
+
 [tasks.build-historical]
 description = "Build the historical compiler checks with the development toolchain"
 run = '''

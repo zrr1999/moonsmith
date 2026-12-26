@@ -1,0 +1,2 @@
+kind = "spore-scalar"
+expected_stdout = "22\n"

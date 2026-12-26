@@ -1,5 +1,7 @@
 import {
   "zrr1999/moonsmith/app",
+  "zrr1999/moonsmith-engine" @engine,
+  "moonbit-community/toml",
   "zrr1999/moonsmith-spore" @model,
   "zrr1999/moonsmith/host",
   "zrr1999/moonsmith/toolchains/spore" @spore_cli,

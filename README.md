@@ -11,10 +11,13 @@
 | `modules/contracts` | 共享数据契约 |
 | `modules/engine` | 结果判定与通用归约，不依赖具体语言 |
 | `modules/moonbit` | MoonBit 程序模型、模板生成、合法性检查、归约候选与观察协议 |
-| `modules/spore` | Spore 纯计算程序模型、类型检查与观察协议 |
+| `modules/spore` | Spore 纯计算程序模型、类型检查、生成、归约候选与观察协议 |
 | `modules/cli` | 命令行、编译执行、案例存储与重放 |
 
 流程：自动组合模板 → 按类型与作用域补全 → 多配置执行 → 差分比较 → 保存原例 → 归约分歧 → 确认与重放。
+
+[Spore 实验入口](modules/cli/README.md#spore-实验入口)在源码工作区独立运行，复用差分判定、
+归约搜索与追加式证据。它需要显式选择被测目标，不改变 `moonsmith` 命令，也不要求安装 Spore 才能构建 MoonSmith。
 
 ## 安装
 
@@ -91,6 +94,7 @@ moon run modules/cli/src/cmd/moonsmith --target native --deny-warn -- replay run
 | --- | --- |
 | [项目申报书](docs/project-proposal.md) | 产品范围与预期验收目标 |
 | [项目验收记录](docs/acceptance-validation.md) | 10,000 个样本、1,000 例五配置、三例可重放工具链异常及验收证据 |
+| [Spore 验收记录](docs/spore-validation.md) | 双后端及三方比较、超时重放、固定参考与受控归约 |
 | [固定验证案例](cases/README.md) | 可复用输入、预言机、执行入口与待验收边界 |
 | [五配置矩阵验证](docs/five-configuration-pilot.md) | 固定输入、判定标准、复现方法与 100 例验证结果 |
 | [归约演示](docs/reduction-demonstration.md) | 受控输出差异与真实构建异常的产品归约、独立确认和重放 |
