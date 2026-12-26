@@ -31,6 +31,9 @@ pub(all) enum DivisorGuard {
   ZeroPattern
   NamedCondition
   TupleBinding
+  TupleSubject
+  PredicateAlias
+  InductorAlias
   GuardedArm
 }
 
@@ -158,6 +161,14 @@ fn Expr::source(self : Expr) -> String {
           "if h: Int.is_nonzero(d) { \{n} \{sign} d } else { \{zero} }"
         TupleBinding =>
           "if (let v = d, Int.is_nonzero(v)) { \{n} \{sign} v } else { \{zero} }"
+        // The last subject reads the outer v; only the result reads d as v.
+        TupleSubject =>
+          "{ let v = 0; if (let v = d, Int.is_nonzero(d), 0 = v) { \{n} \{sign} v } else { \{zero} } }"
+        PredicateAlias =>
+          "{ let ok = Int.is_nonzero(d); if ok { \{n} \{sign} d } else { \{zero} } }"
+        // Folding addition over [d] gives a function sending zero to d.
+        InductorAlias =>
+          "{ let fold = List.inductor[Int]; let v = fold(_ => (Int -> Int), x => x, (a, _, ih) => x => ih(x + a), [d])(0); if Int.is_nonzero(v) { \{n} \{sign} v } else { \{zero} } }"
         GuardedArm =>
           "match d { let v when Int.is_nonzero(v) => \{n} \{sign} v, _ => \{zero} }"
       }

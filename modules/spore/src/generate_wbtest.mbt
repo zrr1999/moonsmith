@@ -52,6 +52,36 @@ test "fixed streams exercise higher order calls, captured shadowing and wide int
 }
 
 ///|
+test "strict guards check a saved divisor without depending on sibling bindings" {
+  let mut tuple = false
+  let mut aliased = false
+  let mut fold = false
+  fn inspect(expr : Expr) -> Unit {
+    if expr is DivOr(form, _, n, _, _) {
+      match form {
+        TupleSubject => tuple = true
+        PredicateAlias => aliased = true
+        InductorAlias => fold = true
+        TupleBinding => abort("a strict tuple cannot bind the next subject")
+        _ => ()
+      }
+      inspect(n)
+    }
+  }
+  for seed = -32; seed < 32; seed = seed + 1 {
+    let (program, record) = synthesize(seed, max_nodes=48, generator=GuardsV2)
+    inspect(program.body)
+    let (again, _) = synthesize(
+      seed,
+      max_nodes=48,
+      generator=parse_generator(record.generator),
+    )
+    @debug.assert_eq(again.emit(), program.emit())
+  }
+  assert_true(tuple && aliased && fold)
+}
+
+///|
 test "guarded seeds reproduce nested integer division within the recorded budget" {
   let mut nested = false
   for max_nodes in [4, 5, 6, 7, 8, 48, 96] {

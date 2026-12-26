@@ -55,21 +55,31 @@ fn Frame::introduce(self : Frame, scope : Array[Evidence]) -> Evidence {
 }
 
 ///|
-fn unique_evidence(
+pub(all) enum EvidenceVersion {
+  EvidenceV2
+  EvidenceV3
+}
+
+///|
+fn EvidenceVersion::select(
+  self : EvidenceVersion,
   scope : Array[Evidence],
   goal : Goal,
   erased~ : Bool,
-) -> Bool {
+) -> Int32? {
   let mut found = None
   for fact in scope {
     if fact.goal == goal && (!fact.erased || erased) {
+      if self is EvidenceV3 {
+        return Some(fact.origin)
+      }
       if found is Some(origin) && origin != fact.origin {
-        return false
+        return None
       }
       found = Some(fact.origin)
     }
   }
-  found is Some(_)
+  found
 }
 
 ///|
@@ -86,16 +96,17 @@ fn Proof::checks(
   scope : Array[Evidence],
   goal : Goal,
   erased~ : Bool,
+  version~ : EvidenceVersion = EvidenceV3,
 ) -> Bool {
   match self {
     Local(i) => scope[i].goal == goal && (erased || !scope[i].erased)
-    Infer => unique_evidence(scope, goal, erased~)
-    Block(inner) => inner.checks(scope, goal, erased~)
+    Infer => version.select(scope, goal, erased~) is Some(_)
+    Block(inner) => inner.checks(scope, goal, erased~, version~)
     Copy(i, inner) => {
       guard erased || !scope[i].erased else { return false }
       let extended = scope.copy()
       extended.push(scope[i])
-      inner.checks(extended, goal, erased~)
+      inner.checks(extended, goal, erased~, version~)
     }
   }
 }
@@ -119,18 +130,30 @@ priv struct Probe {
 } derive(ToJson)
 
 ///|
-fn Probe::accepts(self : Probe, scope : Array[Evidence], proof : Proof) -> Bool {
-  guard proof.checks(scope, self.target, erased=self.consumer is Forward) else {
+fn Probe::accepts(
+  self : Probe,
+  scope : Array[Evidence],
+  proof : Proof,
+  version : EvidenceVersion,
+) -> Bool {
+  guard proof.checks(
+    scope,
+    self.target,
+    erased=self.consumer is Forward,
+    version~,
+  ) else {
     return false
   }
   match self.consumer {
     Bind | Forward => true
     Eliminate => self.target == Empty
-    // The new local aliases an existing proof. It cannot resolve an ambiguity,
-    // and even an Empty witness does not license division by a known zero.
+    // NonZero(0).valid reduces to Empty. Only v2 imposed a further veto.
     Quotient | Remainder =>
-      self.target is Holds(Nonzero, _) &&
-      unique_evidence(scope, self.target, erased=true)
+      (
+        self.target is Holds(Nonzero, _) ||
+        (version is EvidenceV3 && self.target == Empty)
+      ) &&
+      version.select(scope, self.target, erased=true) is Some(_)
   }
 }
 
@@ -226,7 +249,10 @@ fn Probe::rules(self : Probe) -> Array[String] {
 }
 
 ///|
-pub fn evidence_group(seed : Int32) -> @contracts.CheckCase raise {
+pub fn evidence_group(
+  seed : Int32,
+  version~ : EvidenceVersion = EvidenceV3,
+) -> @contracts.CheckCase raise {
   let rng = seed_stream(seed)
   let (probe, scope) = grow_probe(rng)
   let explicit = Proof::Local(probe.witness)
@@ -245,7 +271,13 @@ pub fn evidence_group(seed : Int32) -> @contracts.CheckCase raise {
   }
   let value = grow(rng, Int, 0, 7)
   let fallback = grow(rng, Int, 0, 4)
-  let expect_accept = probe.accepts(scope, explicit)
+  let expect_accept = probe.accepts(scope, explicit, version)
+  let selected = if version is EvidenceV3 &&
+    probe.path is [Parameter(0, ..), Parameter(0, ..), ..] {
+    version.select(scope, Holds(Nonzero, 0), erased=true)
+  } else {
+    None
+  }
   let members : Array[@contracts.CheckSource] = []
   for
     (name, proof) in [
@@ -254,14 +286,23 @@ pub fn evidence_group(seed : Int32) -> @contracts.CheckCase raise {
       ("block", block),
       ("alias-inferred", copied),
     ] {
-    guard probe.accepts(scope, proof) == expect_accept else {
+    guard probe.accepts(scope, proof, version) == expect_accept else {
       fail("incompatible Spore proof variants at seed \{seed}")
     }
-    members.push({ name, source: probe.emit(proof, value, fallback), })
+    let source = probe.emit(proof, value, fallback, version, selected)
+    members.push({ name, source, })
+  }
+  let rules = probe.rules()
+  let generator = match version {
+    EvidenceV2 => "spore-evidence-v2"
+    EvidenceV3 => {
+      rules.push("S-refinement")
+      "spore-evidence-v3"
+    }
   }
   {
-    id: "spore-evidence-v2/\{seed}",
-    rules: probe.rules(),
+    id: "\{generator}/\{seed}",
+    rules,
     shape: Some(ToJson::to_json(probe)),
     expect_accept,
     expected_types: {},

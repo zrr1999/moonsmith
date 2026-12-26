@@ -36,6 +36,16 @@ fn Goal::source(self : Goal) -> String {
 }
 
 ///|
+fn Goal::expanded(self : Goal) -> String {
+  match self {
+    Holds(predicate, i) => "(if \{predicate.source(i)} { Unit } else { Empty })"
+    Refutes(predicate, i) =>
+      "(if \{predicate.source(i)} { Unit } else { Empty }) -> Empty"
+    Empty => "(if false { Unit } else { Empty })"
+  }
+}
+
+///|
 fn Proof::source(self : Proof, next : Int32) -> String {
   match self {
     Local(i) => "h\{i}"
@@ -77,9 +87,15 @@ fn Probe::emit(
   proof : Proof,
   value : Expr,
   fallback : Expr,
+  version : EvidenceVersion,
+  selected : Int32?,
 ) -> String {
   let result = if self.capture_after is Some(_) { "n" } else { value.source() }
-  let ty = self.target.source()
+  let ty = if version is EvidenceV3 && proof is Block(_) {
+    self.target.expanded()
+  } else {
+    self.target.source()
+  }
   let term = proof.source(self.path.length())
   let binding = "let e: \{ty} = \{term};"
   let mut body = match self.consumer {
@@ -111,11 +127,16 @@ fn Probe::emit(
         let arm = "let h\{i}: when (\{condition}) = _; \{body}"
         if self.path[i] is Guard {
           "match d\{i} { let x\{i} when \{condition} => { \{arm} }, _ => \{other} }"
+        } else if version is EvidenceV3 && proof is Copy(_, _) {
+          "let ok\{i} = nonzero(x\{i}); if ok\{i} { \{arm} } else { \{other} }"
         } else {
           "if nonzero(x\{i}) { \{arm} } else { \{other} }"
         }
       }
     }
+  }
+  if selected is Some(j) {
+    body = "let picked: Int.NonZero = x0; let law: picked.valid ~= h\{j} = refl(h\{j}); \{body}"
   }
   let helper = if self.path.any(frame => frame is Anonymous) {
     "fn nonzero(x: Int) -> Bool { Int.is_nonzero(x) }\n"
