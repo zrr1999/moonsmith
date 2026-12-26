@@ -1,0 +1,15 @@
+name = "zrr1999/moonsmith-spore"
+
+version = "0.0.1"
+
+readme = "README.md"
+
+repository = "https://github.com/zrr1999/moonsmith"
+
+license = "GPL-3.0-only"
+
+description = "Pure Spore program model and observation protocols for MoonSmith"
+
+source = "src"
+
+preferred_target = "native"

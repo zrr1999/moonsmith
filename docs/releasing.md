@@ -1,6 +1,6 @@
 # 发行与验收
 
-MoonSmith 的四个模块共用一个版本号。发布从已合入 `main` 的固定提交构建，工具链及宿主依赖见
+MoonSmith 的五个模块共用一个版本号。发布从已合入 `main` 的固定提交构建，工具链及宿主依赖见
 [安装要求](https://github.com/zrr1999/moonsmith/blob/main/README.md#安装)。预编译程序覆盖 macOS arm64 与 Linux x86_64，分别在 macOS 15
 与 Ubuntu 24.04 的官方 runner 上构建。
 
@@ -24,7 +24,7 @@ CD 不调用测试或历史复现工作流。
 
 每个指向 `main` 的 PR 创建、更新或重新打开时，都会触发 CD 的双平台 `build` job。
 它与正式发布共用 native release 构建、CLI 打包和解包启动检查。
-四模块统一由 `acceptance` job 打包、解包、检查公开库消费和安装行为。
+所有模块统一由 `acceptance` job 打包、解包、检查公开库消费和安装行为。
 解包后的完整行为测试、种子 0–99 验收、`publish` 和已发布产物核对只在推送版本标签时执行。
 
 PR 产物文件名包含版本、PR 编号与实际检出提交的短 SHA，例如
@@ -46,7 +46,7 @@ PR 的新提交取消该 PR 的旧构建，正式发布之间继续串行执行�
 包验收参考 MoonBit 官方 [x 的工作流](https://github.com/moonbitlang/x/blob/main/.github/workflows/package.yml)，
 直接使用 MoonBit 命令在两个平台验证：
 
-- 通过 `moon work sync` 检查内部依赖版本，打包四模块后解包到仓库外。
+- 通过 `moon work sync` 检查内部依赖版本，打包所有模块后解包到仓库外。
   README、许可证和模块清单与原文件一致；类型检查使用解包后的源码与 C 文件。
   测试所需固定案例和任务配置另行复制，不将仓库产品源码混入包验收。
 - [公开库示例](https://github.com/zrr1999/moonsmith/blob/main/examples/library/main.mbt)可以生成等价组并调用 Engine；CLI 可以从解包模块安装。
@@ -68,18 +68,18 @@ Action 读取[公开 CLI 配置](https://github.com/zrr1999/moonsmith/blob/main/
 ## 正式发布
 
 正式发布前由维护者确认具体提交和版本。通过 GitHub 仓库的安全入口配置
-`MOONCAKES_CREDENTIALS`，其内容为拥有四模块发布权限的 Mooncakes 凭据 JSON。
+`MOONCAKES_CREDENTIALS`，其内容为拥有全部模块发布权限的 Mooncakes 凭据 JSON。
 
 推送该提交的 `vVERSION` 标签后，`CD - Publish` 同时进行构建和完整验收，二者都通过后才发布：
 
-1. 核对标签指向检出提交、提交属于 `main`、四模块版本与标签一致。
+1. 核对标签指向检出提交、提交属于 `main`、所有模块版本与标签一致。
 2. 在两个平台执行与 PR 相同的 native release 构建、打包和解包启动检查。
 3. 在两个平台执行模块打包与解包测试、历史种子重放和种子 0–99 的五配置等价验收。任一平台失败则不创建 Release，
    也不执行 `moon publish`。
 4. `publish` job 创建或复用该标签的 Draft Release，上传两份 CLI 附件及 `SHA256SUMS`。
    官方 packslip Action 为附件生成来源证明和签名清单，验证后直接上传 `packslip.sigstore.json`。
    签名使用当前工作流的 GitHub OIDC 身份，不保管长期签名私钥。
-5. 签名成功后，按 contracts → engine → moonbit → CLI 顺序直接运行 `moon publish`。
+5. 签名成功后，按 contracts → engine → moonbit → spore → CLI 顺序直接运行 `moon publish`。
    任一模块失败即停止后续发布；全部成功才公开 GitHub Release。
 6. 两个平台分别通过 packslip 验签并安装精确版本，检查安装包内的版本、提交和平台，
    随后验收 CLI 与 Mooncakes 安装、库消费、材料搬迁和重放。

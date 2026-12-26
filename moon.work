@@ -3,4 +3,5 @@ members = [
   "./modules/contracts",
   "./modules/engine",
   "./modules/moonbit",
+  "./modules/spore",
 ]
