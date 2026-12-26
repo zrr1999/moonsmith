@@ -3,6 +3,7 @@ pub fn render_differential(
   attempt : @contracts.DifferentialAttempt,
   runtimes~ : Array[@contracts.ProcessEvidence] = [],
   original_runtimes~ : Array[@contracts.ProcessEvidence]? = None,
+  observer_revision~ : String? = None,
 ) -> String {
   let lines = [
     "# MoonSmith differential report",
@@ -36,9 +37,16 @@ pub fn render_differential(
     )
   }
   lines.push("")
-  lines.push(
-    "The saved program contains its inputs and runs with empty stdin and no program arguments.",
-  )
+  match observer_revision {
+    None =>
+      lines.push(
+        "The saved program contains its inputs and runs with empty stdin and no program arguments.",
+      )
+    Some(revision) =>
+      lines.push(
+        "Observer stdin: request.jsonl. Raw outcomes for `main`: observer.json. Declared Spore revision: `\{revision}`.",
+      )
+  }
   lines.push(
     "Toolchain and platform probes, commands, raw stdout/stderr, and any injected output are preserved in attempt.json.",
   )

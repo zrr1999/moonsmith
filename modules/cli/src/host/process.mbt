@@ -19,7 +19,10 @@ async fn collect(
 
 ///|
 /// Captures streams independently, with a byte cap on each, and reaps the child.
-pub async fn execute(command : @contracts.Command) -> @contracts.Output {
+pub async fn execute(
+  command : @contracts.Command,
+  stdin_path~ : String = "/dev/null",
+) -> @contracts.Output {
   let stdout = @buffer.Buffer()
   let stderr = @buffer.Buffer()
   let status = try {
@@ -33,7 +36,7 @@ pub async fn execute(command : @contracts.Command) -> @contracts.Output {
       let (err_read, err_write) = @process.read_from_process()
       defer err_read.close()
       defer err_write.close()
-      let input = @process.redirect_from_file("/dev/null")
+      let input = @process.redirect_from_file(stdin_path)
       @async.with_task_group(group => {
         let child = group.spawn(() => {
           @process.run(

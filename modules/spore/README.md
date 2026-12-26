@@ -11,6 +11,12 @@
 `spore-int-line-v1` 和 `spore-bool-line-v1`。`Ty::normalize_output` 只接受 LF 结尾的
 单行规范十进制整数或小写布尔值；不去空白、不截断，也不用另一个后端补值。
 
+开发观察器使用 `spore-main-int-jsonl-v1` 或 `spore-main-bool-jsonl-v1`。`request` 只发送
+源码、动态阶段和绑定 `main`，不包含预期结果。`Ty::reply` 要求一行 LF 结尾、无重复键的 JSON；
+只有通过解析与检查、绑定类型匹配、没有求值错误或未覆盖绑定且值符合对应标量格式时才返回
+`Value`。`Unsupported`、`GraphLimit`、`StepLimit`、`Rejected`、`EvaluationError`、`Invalid`
+分别表示未覆盖、图或步数超限、前端拒绝、其他求值错误和无效响应，均不能参与值比较。
+
 ## 确定性生成
 
 `synthesize(seed, max_nodes~)` 返回检查过的程序和 `GenerationRecord`。`spore-scalar-v1`

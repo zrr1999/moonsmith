@@ -8,7 +8,7 @@ pub async fn reduce_spore(
     fail("reduction limit must be between 0 and 64")
   }
   let input = @host.canonical(original)
-  let (directory, case, saved) = @artifacts.load_spore_attempt(input)
+  let (directory, case, saved) = spore_input(target, input)
   guard saved.purpose == "original" &&
     saved.source == case.source &&
     saved.comparison is Difference(first, second) else {
@@ -21,12 +21,13 @@ pub async fn reduce_spore(
     record.seed,
     max_nodes=record.max_nodes,
   )
+  let observer = target.revision is Some(_)
   guard generation == record &&
     program.emit() == saved.source &&
-    program.result.protocol() == Some(saved.result_protocol) else {
+    program.result.protocol(observer~) == Some(saved.result_protocol) else {
     fail("Spore generator does not reproduce the saved program")
   }
-  let normalize = value => program.result.normalize_output(value)
+  let normalize = value => program.result.normalize(value, observer~)
   guard @engine.compare(
       case.configurations,
       saved.observations,

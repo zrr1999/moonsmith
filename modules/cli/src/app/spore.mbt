@@ -13,10 +13,11 @@ async fn execute_spore(
   purpose : String,
   previous_binaries~ : Array[@contracts.ProcessEvidence]? = None,
 ) -> SporeRun {
-  guard @spore.parse_protocol(case.result_protocol) is Some(ty) else {
+  let observer = target.revision is Some(_)
+  guard @spore.parse_protocol(case.result_protocol, observer~) is Some(ty) else {
     fail("unsupported result protocol: \{case.result_protocol}")
   }
-  guard case.configurations == @spore_cli.configurations() else {
+  guard case.configurations == target.configurations() else {
     fail("unsupported Spore plan")
   }
   guard case.build_timeout_ms > 0 && case.run_timeout_ms > 0 else {
@@ -24,26 +25,35 @@ async fn execute_spore(
   }
   let attempt_directory = @artifacts.begin_attempt(directory)
   @host.write_new("\{attempt_directory}/main.sp", case.source)
-  let normalize = value => ty.normalize_output(value)
-  let observations = target
-    .observe(attempt_directory, case)
-    .map(o => {
-      if case.injected &&
-        o.configuration == "spore-interp-rust" &&
-        o.phase == Execute &&
-        o.output.status == Exited(0) &&
-        normalize(o.output.stdout) is Some(value) {
-        let changed = match value {
-          "true\n" => "false\n"
-          "false\n" => "true\n"
-          "0\n" => "1\n"
-          _ => "0\n"
-        }
-        { ..o, injected_stdout: Some(changed), }
+  if observer {
+    @host.write_new(
+      "\{attempt_directory}/request.jsonl",
+      @spore.request(case.source),
+    )
+  }
+  let normalize = value => ty.normalize(value, observer~)
+  let raw = target.observe(attempt_directory, case)
+  if target.revision is Some(revision) {
+    let replies : Map[String, Json] = Map([])
+    for o in raw {
+      replies[o.configuration] = if o.output.status == Exited(0) {
+        ty.reply(o.output.stdout).to_json()
       } else {
-        o
+        o.output.status.to_json()
       }
-    })
+    }
+    @artifacts.save_observer_replies(attempt_directory, revision, replies)
+  }
+  let observations = raw.map(o => {
+    if case.injected &&
+      o.configuration == case.configurations[1] &&
+      o.phase == Execute &&
+      o.output.status == Exited(0) {
+      { ..o, injected_stdout: ty.inject(o.output.stdout, observer~), }
+    } else {
+      o
+    }
+  })
   let comparison = @engine.compare(
     case.configurations,
     observations,
@@ -56,7 +66,7 @@ async fn execute_spore(
     source: case.source,
     configurations: case.configurations,
     result_protocol: case.result_protocol,
-    toolchain: target.version,
+    toolchain: target.identity,
     platform: target.platform,
     injected: case.injected,
     observations,
@@ -67,6 +77,7 @@ async fn execute_spore(
     attempt,
     runtimes~,
     original_runtimes=previous_binaries,
+    observer_revision=target.revision,
   )
   @artifacts.finish_attempt(attempt_directory, attempt, report, runtimes~) catch {
     error => fail("attempt storage failed at \{attempt_directory}: \{error}")
@@ -83,7 +94,8 @@ pub async fn run_spore(
   generation? : @contracts.GenerationRecord,
   injected~ : Bool = false,
 ) -> SporeRun {
-  guard ty.protocol() is Some(result_protocol) else {
+  guard ty.protocol(observer=target.revision is Some(_))
+    is Some(result_protocol) else {
     fail("Spore entry must be a scalar")
   }
   let case : @contracts.SourceCase = {
@@ -92,7 +104,7 @@ pub async fn run_spore(
     generation,
     source,
     result_protocol,
-    configurations: @spore_cli.configurations(),
+    configurations: target.configurations(),
     build_timeout_ms: 30000,
     run_timeout_ms: 2000,
     injected,
@@ -102,13 +114,27 @@ pub async fn run_spore(
 }
 
 ///|
+async fn spore_input(
+  target : @spore_cli.Target,
+  directory : String,
+) -> (String, @contracts.SourceCase, @contracts.DifferentialAttempt) {
+  let (base, case, attempt) = @artifacts.load_spore_attempt(directory)
+  if target.revision is Some(_) &&
+    @host.read_text("\{directory}/request.jsonl") !=
+    @spore.request(attempt.source) {
+    fail("observer request does not match saved program")
+  }
+  (base, case, attempt)
+}
+
+///|
 pub async fn replay_spore(
   target : @spore_cli.Target,
   directory : String,
 ) -> SporeRun {
   let directory = @host.canonical(directory)
   if !@host.exists("\{directory}/case.json") {
-    let (base, case, attempt) = @artifacts.load_spore_attempt(directory)
+    let (base, case, attempt) = spore_input(target, directory)
     return execute_spore(
       target,
       base,
