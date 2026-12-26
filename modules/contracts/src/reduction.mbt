@@ -1,5 +1,5 @@
 ///|
-/// Components of the current MoonBit reduction cost; the adapter owns their ordering.
+/// The recorded cost model defines the magnitude unit and component ordering.
 pub(all) struct ReductionCost {
   nodes : Int32
   integer_magnitude : Int64

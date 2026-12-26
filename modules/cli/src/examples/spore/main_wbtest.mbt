@@ -67,6 +67,31 @@ async test "batches keep every seed and incomplete observations cannot mask a di
 }
 
 ///|
+async test "the injection command distinguishes confirmed reduction from invalid material" {
+  let base = @fs.tmpdir(prefix="spore-reduce")
+  defer @host.remove_tree(base)
+  let binary = fixture(base)
+  let out = "\{base}/cases"
+  @debug.assert_eq(cli([binary, "inject", "0", "48", out]), 2)
+  guard @host.list_directory(out) is [name] else {
+    fail("missing injected case")
+  }
+  let directory = "\{out}/\{name}"
+  let attempts = "\{directory}/attempts"
+  guard @host.list_directory(attempts) is [id] else { fail("missing attempt") }
+  let original = "\{attempts}/\{id}"
+  @debug.assert_eq(cli([binary, "reduce", original, "65"]), 1)
+  @debug.assert_eq(cli([binary, "reduce", original, "4"]), 0)
+  let saved = @artifacts.load_spore(directory)
+  let stale = { ..saved, generation: None, }
+  @fs.write_file("\{directory}/case.json", stale.to_json().stringify())
+  @debug.assert_eq(cli([binary, "reduce", original, "4"]), 1)
+  @debug.assert_eq(cli([binary, "replay", original]), 2)
+  @fs.write_file("\{original}/main.sp", "wrong input")
+  @debug.assert_eq(cli([binary, "replay", original]), 1)
+}
+
+///|
 async test "compilation refusal saves an incomplete attempt, never a successful run" {
   let base = @fs.tmpdir(prefix="spore-refusal")
   defer @host.remove_tree(base)
