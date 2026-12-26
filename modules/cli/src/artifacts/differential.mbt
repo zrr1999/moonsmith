@@ -3,14 +3,35 @@ pub async fn create_differential(
   base : String,
   case : @contracts.DifferentialCase,
 ) -> String {
+  save_materials(base, case.to_json(), moon_materials(case))
+}
+
+///|
+fn moon_materials(
+  case : @contracts.DifferentialCase,
+) -> Array[(String, String)] {
+  [
+    ("original.mbt", case.source),
+    ("moon.mod", case.module_source),
+    ("moon.pkg", case.package_source),
+  ]
+}
+
+///|
+// Filenames come from the format reader, never from serialized case data.
+async fn save_materials(
+  base : String,
+  record : Json,
+  materials : Array[(String, String)],
+) -> String {
   @host.mkdir(base)
   let directory = @host.new_directory("\{base}/case-")
   try {
-    @host.write_new("\{directory}/original.mbt", case.source)
-    @host.write_new("\{directory}/moon.mod", case.module_source)
-    @host.write_new("\{directory}/moon.pkg", case.package_source)
+    for (name, text) in materials {
+      @host.write_new("\{directory}/\{name}", text)
+    }
     @host.mkdir("\{directory}/attempts")
-    @host.write_new("\{directory}/case.json", case.to_json().stringify())
+    @host.write_new("\{directory}/case.json", record.stringify())
   } catch {
     error => fail("case storage failed at \{directory}: \{error}")
   }
@@ -27,17 +48,20 @@ pub async fn load_differential(
   guard case.format_version == 2 else {
     fail("unsupported differential case format")
   }
-  for
-    (name, expected) in [
-      ("original.mbt", case.source),
-      ("moon.mod", case.module_source),
-      ("moon.pkg", case.package_source),
-    ] {
+  verify_materials(directory, moon_materials(case))
+  case
+}
+
+///|
+async fn verify_materials(
+  directory : String,
+  materials : Array[(String, String)],
+) -> Unit {
+  for (name, expected) in materials {
     guard @host.read_text("\{directory}/\{name}") == expected else {
       fail("\{name} does not match case.json")
     }
   }
-  case
 }
 
 ///|

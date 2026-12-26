@@ -5,8 +5,14 @@ pub fn compare(
   configurations : Array[String],
   observations : Array[@contracts.Observation],
   normalize~ : (String) -> String?,
+  prepare~ : (String) -> @contracts.Phase? = _ => Some(Build),
 ) -> @contracts.Comparison {
-  let values = comparable_results(configurations, observations, normalize~)
+  let values = comparable_results(
+    configurations,
+    observations,
+    normalize~,
+    prepare~,
+  )
   guard !values.is_empty() else { return Incomplete }
   let (other, previous) = values[0]
   for (configuration, value) in values {
@@ -27,6 +33,7 @@ pub fn comparable_results(
   configurations : Array[String],
   observations : Array[@contracts.Observation],
   normalize~ : (String) -> String?,
+  prepare~ : (String) -> @contracts.Phase? = _ => Some(Build),
 ) -> Array[(String, String)] {
   guard configurations.length() >= 2 else { return [] }
   for i, configuration in configurations {
@@ -36,20 +43,21 @@ pub fn comparable_results(
   }
   let values = []
   for configuration in configurations {
-    let builds = observations.filter(o => {
-      o.configuration == configuration && o.phase == Build
-    })
-    let runs = observations.filter(o => {
-      o.configuration == configuration && o.phase == Execute
-    })
-    if builds.length() != 1 || runs.length() != 1 {
+    let steps = observations.filter(o => o.configuration == configuration)
+    let run = match (prepare(configuration), steps) {
+      (None, [run]) => run
+      (Some(phase), [a, b]) if phase != Execute => {
+        let (pre, run) = if a.phase == Execute { (b, a) } else { (a, b) }
+        guard pre.phase == phase && pre.output.status == Exited(0) else {
+          continue
+        }
+        run
+      }
+      _ => continue
+    }
+    guard run.phase == Execute && run.output.status == Exited(0) else {
       continue
     }
-    if builds[0].output.status != Exited(0) ||
-      runs[0].output.status != Exited(0) {
-      continue
-    }
-    let run = runs[0]
     guard normalize(run.injected_stdout.unwrap_or(run.output.stdout))
       is Some(value) else {
       continue
