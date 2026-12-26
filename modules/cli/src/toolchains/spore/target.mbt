@@ -46,11 +46,16 @@ fn observer_names() -> Array[String] {
 }
 
 ///|
-pub async fn observers(directory : String, revision : String) -> Target {
+fn validate_revision(revision : String) -> Unit raise {
   guard revision.length() == 40 &&
     revision.iter().all(c => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) else {
     fail("expected a full lowercase Spore commit id")
   }
+}
+
+///|
+pub async fn observers(directory : String, revision : String) -> Target {
+  validate_revision(revision)
   let directory = @host.canonical(directory)
   let tools = []
   for name in observer_names() {

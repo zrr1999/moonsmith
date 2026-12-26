@@ -24,6 +24,16 @@ fn generator_option(args : ArrayView[String]) -> @model.Generator raise {
 }
 
 ///|
+fn seed_range(first : String, size : String) -> (Int32, Int32) raise {
+  let start = @string.parse_int(first)
+  let count = @string.parse_int(size)
+  guard count > 0 && count <= 10000 && start <= 2147483647 - (count - 1) else {
+    fail("invalid Spore seed range")
+  }
+  (start, count)
+}
+
+///|
 async fn dispatch(args : ArrayView[String]) -> Int32 {
   let (target, operation) = match args {
     ["observers", directory, revision, .. rest] =>
@@ -33,6 +43,7 @@ async fn dispatch(args : ArrayView[String]) -> Int32 {
     _ => fail("missing Spore target")
   }
   match operation {
+    ["static", .. rest] => static_checks(target, rest)
     ["run", result, input, base] => {
       let ty = match result {
         "int" => @model.Int
@@ -43,12 +54,8 @@ async fn dispatch(args : ArrayView[String]) -> Int32 {
     }
     ["sample", start, count, nodes, base, .. options] => {
       let generator = generator_option(options)
-      let start = @string.parse_int(start)
-      let count = @string.parse_int(count)
+      let (start, count) = seed_range(start, count)
       let max_nodes = @string.parse_int(nodes)
-      guard count > 0 && count <= 10000 && start <= 2147483647 - (count - 1) else {
-        fail("invalid Spore seed range")
-      }
       let mut status = 0
       for i = 0; i < count; i = i + 1 {
         let (program, generation) = @model.synthesize(
@@ -105,7 +112,7 @@ async fn dispatch(args : ArrayView[String]) -> Int32 {
     ["replay", directory] => report(@app.replay_spore(target, directory))
     _ =>
       fail(
-        "expected SPORE or observers DIRECTORY COMMIT followed by run int|bool FILE OUTPUT, sample SEED COUNT NODES OUTPUT [GENERATOR], regress CASES OUTPUT, inject SEED NODES OUTPUT [GENERATOR], reduce ATTEMPT LIMIT or replay CASE|ATTEMPT",
+        "expected SPORE or observers DIRECTORY COMMIT followed by run int|bool FILE OUTPUT, sample SEED COUNT NODES OUTPUT [GENERATOR], regress CASES OUTPUT, inject SEED NODES OUTPUT [GENERATOR], reduce ATTEMPT LIMIT, replay CASE|ATTEMPT or static ...",
       )
   }
 }

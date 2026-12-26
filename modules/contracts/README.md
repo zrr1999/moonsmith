@@ -33,6 +33,11 @@
 仅在生成时附带 `GenerationRecord`。对应的 `DifferentialAttempt` 也标记为版本 4。
 Spore 的单文件案例不包含 MoonBit 构建清单，不改写版本 1、2 或 3 的记录。
 
+`CheckCase` 是版本 5 静态案例的输入：ID、规则、预期接受性、可选绑定类型和模块上下文，
+以及一组具名的 `CheckSource`。生成案例可附带由语言适配器定义的 `shape` 结构摘要，供统计组合使用；
+缺省不影响检查或重放。静态案例不要求可执行入口。静态尝试分别保存 `Check` 观察、
+各项 `OracleResult`、完整性和主结论，不把拒绝或诊断编码为执行值。
+
 `DifferentialReduction` 是独立的版本 3 归约摘要，关联原始尝试、固定配置对、候选预算及计数、
 最佳结果和独立确认尝试。`cost_model` 说明成本定义，`original_cost` 与 `best_cost` 保存
 `ReductionCost` 的节点数、整数常量量级与源码字节数；顺序及计算语义由语言适配器解释。

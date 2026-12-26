@@ -17,7 +17,9 @@
 流程：自动组合模板 → 按类型与作用域补全 → 多配置执行 → 差分比较 → 保存原例 → 归约分歧 → 确认与重放。
 
 [Spore 实验入口](modules/cli/README.md#spore-实验入口)在源码工作区独立运行，复用差分判定、
-归约搜索与追加式证据。它需要显式选择被测目标，不改变 `moonsmith` 命令，也不要求安装 Spore 才能构建 MoonSmith。
+归约搜索与追加式证据。还可[单独检查前端](modules/cli/README.md#spore-静态检查)：自动组合条件、守卫、别名与闭包，
+从可见证据推导各组程序应被接受还是拒绝；也可读取外部规范案例验证绑定类型。
+实验需要显式选择被测目标，不改变 `moonsmith` 命令，也不要求安装 Spore 才能构建 MoonSmith。
 
 ## 安装
 
@@ -94,7 +96,7 @@ moon run modules/cli/src/cmd/moonsmith --target native --deny-warn -- replay run
 | --- | --- |
 | [项目申报书](docs/project-proposal.md) | 产品范围与预期验收目标 |
 | [项目验收记录](docs/acceptance-validation.md) | 10,000 个样本、1,000 例五配置、三例可重放工具链异常及验收证据 |
-| [Spore 验收记录](docs/spore-validation.md) | 双后端及三方比较、超时重放、固定参考与受控归约 |
+| [Spore 验收记录](docs/spore-validation.md) | 静态语义与证据推断、双后端及三方比较、超时重放、固定参考与受控归约 |
 | [固定验证案例](cases/README.md) | 可复用输入、预言机、执行入口与待验收边界 |
 | [五配置矩阵验证](docs/five-configuration-pilot.md) | 固定输入、判定标准、复现方法与 100 例验证结果 |
 | [归约演示](docs/reduction-demonstration.md) | 受控输出差异与真实构建异常的产品归约、独立确认和重放 |
