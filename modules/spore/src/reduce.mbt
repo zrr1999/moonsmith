@@ -71,6 +71,20 @@ fn Expr::rewrites(self : Expr) -> Array[Expr] {
         choices.push(Binary(op, a, x))
       }
     }
+    DivOr(form, op, n, d, fallback) => {
+      choices.push(n)
+      choices.push(d)
+      choices.push(fallback)
+      for x in n.rewrites() {
+        choices.push(DivOr(form, op, x, d, fallback))
+      }
+      for x in d.rewrites() {
+        choices.push(DivOr(form, op, n, x, fallback))
+      }
+      for x in fallback.rewrites() {
+        choices.push(DivOr(form, op, n, d, x))
+      }
+    }
     Branch(c, a, b) => {
       choices.push(a)
       choices.push(b)

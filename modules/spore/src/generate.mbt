@@ -1,4 +1,28 @@
 ///|
+pub(all) enum Generator {
+  ScalarV1
+  GuardsV1
+}
+
+///|
+pub fn Generator::identifier(self : Generator) -> String {
+  match self {
+    ScalarV1 => "spore-scalar-v1"
+    GuardsV1 => "spore-guards-v1"
+  }
+}
+
+///|
+pub fn parse_generator(name : String) -> Generator raise {
+  for generator in [ScalarV1, GuardsV1] {
+    if generator.identifier() == name {
+      return generator
+    }
+  }
+  fail("unknown Spore generator: \{name}")
+}
+
+///|
 fn arithmetic(rng : @random.Rand) -> Op {
   match rng.int(limit=3) {
     0 => Add
@@ -105,12 +129,37 @@ fn root(rng : @random.Rand, nodes : Int32) -> Expr {
 }
 
 ///|
+fn guarded(rng : @random.Rand, nodes : Int32) -> Expr {
+  let form : DivisorGuard = match rng.int(limit=4) {
+    0 => ZeroPattern
+    1 => NamedCondition
+    2 => TupleBinding
+    _ => GuardedArm
+  }
+  let op : Division = if rng.boolean() { Quotient } else { Remainder }
+  let a = 1 + rng.int(limit=nodes - 3)
+  let b = 1 + rng.int(limit=nodes - a - 2)
+  let numerator = if a >= 4 && rng.boolean() {
+    guarded(rng, a)
+  } else {
+    grow(rng, Int, 0, a)
+  }
+  // A random wide divisor almost never exercises the fallback.
+  let divisor = if rng.int(limit=4) == 0 {
+    Num(0N)
+  } else {
+    grow(rng, Int, 0, b)
+  }
+  DivOr(form, op, numerator, divisor, grow(rng, Int, 0, nodes - a - b - 1))
+}
+
+///|
 fn Expr::children(self : Expr) -> Array[Expr] {
   match self {
     Num(_) | Flag(_) | Var(_) => []
     Lambda(_, _, body) => [body]
     Binary(_, a, b) | Call(a, b) | Let(_, a, b) => [a, b]
-    Branch(c, a, b) => [c, a, b]
+    Branch(c, a, b) | DivOr(_, _, c, a, b) => [c, a, b]
   }
 }
 
@@ -130,6 +179,7 @@ fn Expr::shape(self : Expr) -> (Int32, Int32) {
 pub fn synthesize(
   seed : Int32,
   max_nodes~ : Int32,
+  generator~ : Generator = ScalarV1,
 ) -> (Program, @contracts.GenerationRecord) raise {
   guard max_nodes >= 1 && max_nodes <= 96 else {
     fail("Spore node budget must be between 1 and 96")
@@ -141,7 +191,12 @@ pub fn synthesize(
       0
     }
   })
-  let body = root(@random.Rand::chacha8(seed=bytes), max_nodes)
+  let rng = @random.Rand::chacha8(seed=bytes)
+  let body = match generator {
+    ScalarV1 => root(rng, max_nodes)
+    GuardsV1 if max_nodes >= 4 => guarded(rng, max_nodes)
+    GuardsV1 => fail("guarded Spore division requires at least 4 nodes")
+  }
   guard body.check() is Some(program) else {
     fail("ill-typed Spore program at seed \{seed}")
   }
@@ -152,7 +207,7 @@ pub fn synthesize(
   (
     program,
     {
-      generator: "spore-scalar-v1",
+      generator: generator.identifier(),
       seed,
       max_nodes,
       max_depth: max_nodes - 1,

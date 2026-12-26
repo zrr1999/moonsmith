@@ -168,7 +168,9 @@ Spore 可执行文件路径，不从案例或环境自动选择编译器。
 ```shell
 moon run modules/cli/src/examples/spore --target native -- "$SPORE" run int main.sp runs/spore
 moon run modules/cli/src/examples/spore --target native -- "$SPORE" sample 0 100 48 runs/spore
+moon run modules/cli/src/examples/spore --target native -- "$SPORE" sample 0 100 48 runs/spore spore-guards-v1
 moon run modules/cli/src/examples/spore --target native -- "$SPORE" regress cases/spore runs/spore
+moon run modules/cli/src/examples/spore --target native -- "$SPORE" regress cases/spore-patterns runs/spore
 moon run modules/cli/src/examples/spore --target native -- "$SPORE" replay "$CASE"
 ```
 
@@ -176,7 +178,9 @@ moon run modules/cli/src/examples/spore --target native -- "$SPORE" replay "$CAS
 纯计算程序。入口逐行输出 JSON，含案例目录、尝试目录和比较结果。退出码 0 表示完整且一致，
 2 表示有效输出不同，3 表示证据不完整。参数、存储或身份探测失败时输出错误并返回 1，不报告比较成功。
 
-`sample` 依次接收起始种子、数量（1–10,000）、每份程序的节点上限和输出目录。
+`sample SEED COUNT NODES OUTPUT [GENERATOR]` 依次接收起始种子、数量（1–10,000）、
+每份程序的节点上限、输出目录和可选[生成器](../spore/README.md#确定性生成)。省略时仍用
+`spore-scalar-v1`（1–96 节点）；`spore-guards-v1`（4–96 节点）专测带非零证据的商余运算。
 同一批次在开始时探测一次目标身份，期间不得替换可执行文件。逐种子保存案例与执行记录，
 不跳过失败的配置。批次有任一有效分歧返回 2，否则有未完成比较返回 3，全部一致返回 0。
 
@@ -208,10 +212,11 @@ Spore 自举求值。`COMMIT` 是调用方声明的完整小写提交号，不�
 ### Spore 归约
 
 对 `sample` 发现的分歧，用 `reduce ATTEMPT LIMIT` 指定原始尝试目录和 0–64 的候选预算。
-`inject SEED NODES OUTPUT` 可另建受控案例：仅替换成功且符合协议的 Rust 解释输出，
+`inject SEED NODES OUTPUT [GENERATOR]` 可另建受控案例：仅替换成功且符合协议的 Rust 解释输出，
 原始 stdout 单独保留。命令使用相同的显式目标前缀，注入分歧仍返回 2，不计为真实发现。
 
-归约要求生成记录可精确恢复原程序与协议。先从原始观察核对分歧配置对，再重新执行以建立起点，
+归约按记录中的生成器、种子和预算恢复原程序，生成器未知或材料不符时拒绝归约，源码重放不依赖生成器。
+先从原始观察核对分歧配置对，再重新执行以建立起点，
 每个提交的候选独立执行。`reduction.json` 保存在新起点目录，关联选中记录、尝试、成本、
 停止原因与独立确认。确认保持原分歧返回 0，否则为 3。用 `replay ATTEMPT` 可再次执行
 确认目录中的材料，无需生成器。导入的任意源码可比较和重放，但不能通过生成器归约。

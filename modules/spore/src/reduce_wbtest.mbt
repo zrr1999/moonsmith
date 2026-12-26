@@ -11,6 +11,28 @@ test "literal cost counts magnitude bits without narrowing positive or negative 
 }
 
 ///|
+test "reducing a divisor to zero retains its guard and fallback" {
+  let program = Expr::DivOr(GuardedArm, Quotient, Num(-29N), Num(-6N), Num(1N))
+    .check()
+    .unwrap()
+  @debug.assert_eq(program.cost().integer_magnitude, 9L)
+  let options = program.candidates()
+  assert_true(options.any(p => p.body is Num(n) && n == 1N))
+  assert_true(
+    options.any(p => {
+      p.body is DivOr(GuardedArm, Quotient, Num(n), Num(d), Num(z)) &&
+      n == -29N &&
+      d == 0N &&
+      z == 1N
+    }),
+  )
+  for candidate in options {
+    assert_true(candidate.smaller(program))
+    @debug.assert_eq(candidate.result, Int)
+  }
+}
+
+///|
 test "simplification preserves closure, result type and lexical scope" {
   let inner : Expr = Let(0, Num(2N), Binary(Add, Var(0), Num(3N)))
   let program = Expr::Let(0, Num(1N), inner).check().unwrap()

@@ -15,6 +15,15 @@ fn report(run : @app.SporeRun) -> Int32 {
 }
 
 ///|
+fn generator_option(args : ArrayView[String]) -> @model.Generator raise {
+  match args {
+    [] => ScalarV1
+    [name] => @model.parse_generator(name)
+    _ => fail("expected at most one Spore generator")
+  }
+}
+
+///|
 async fn dispatch(args : ArrayView[String]) -> Int32 {
   let (target, operation) = match args {
     ["observers", directory, revision, .. rest] =>
@@ -32,7 +41,8 @@ async fn dispatch(args : ArrayView[String]) -> Int32 {
       }
       report(@app.run_spore(target, base, @host.read_text(input), ty))
     }
-    ["sample", start, count, nodes, base] => {
+    ["sample", start, count, nodes, base, .. options] => {
+      let generator = generator_option(options)
       let start = @string.parse_int(start)
       let count = @string.parse_int(count)
       let max_nodes = @string.parse_int(nodes)
@@ -41,7 +51,11 @@ async fn dispatch(args : ArrayView[String]) -> Int32 {
       }
       let mut status = 0
       for i = 0; i < count; i = i + 1 {
-        let (program, generation) = @model.synthesize(start + i, max_nodes~)
+        let (program, generation) = @model.synthesize(
+          start + i,
+          max_nodes~,
+          generator~,
+        )
         let code = report(
           @app.run_spore(
             target,
@@ -57,10 +71,11 @@ async fn dispatch(args : ArrayView[String]) -> Int32 {
       }
       status
     }
-    ["inject", seed, nodes, base] => {
+    ["inject", seed, nodes, base, .. options] => {
       let (program, generation) = @model.synthesize(
         @string.parse_int(seed),
         max_nodes=@string.parse_int(nodes),
+        generator=generator_option(options),
       )
       report(
         @app.run_spore(
@@ -90,7 +105,7 @@ async fn dispatch(args : ArrayView[String]) -> Int32 {
     ["replay", directory] => report(@app.replay_spore(target, directory))
     _ =>
       fail(
-        "expected SPORE or observers DIRECTORY COMMIT followed by run int|bool FILE OUTPUT, sample SEED COUNT NODES OUTPUT, regress CASES OUTPUT, inject SEED NODES OUTPUT, reduce ATTEMPT LIMIT or replay CASE|ATTEMPT",
+        "expected SPORE or observers DIRECTORY COMMIT followed by run int|bool FILE OUTPUT, sample SEED COUNT NODES OUTPUT [GENERATOR], regress CASES OUTPUT, inject SEED NODES OUTPUT [GENERATOR], reduce ATTEMPT LIMIT or replay CASE|ATTEMPT",
       )
   }
 }

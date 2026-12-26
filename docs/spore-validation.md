@@ -85,7 +85,7 @@ tool=$(jq -er 'select(.package == "zrr1999/moonsmith/examples/spore") | .path' "
 "$tool" "${observers[@]}" regress cases/spore "$out/fixed" > "$out/fixed.jsonl"
 ```
 
-`mise run test-spore` 检查固定预期、种子 0–7、原例重放、受控注入、归约与确认材料重放。
+`mise run test-spore` 检查两组固定预期、标量种子 0–7、守卫种子 0–11、原例重放、受控注入、归约与确认材料重放。
 [Linux 测试工作流](https://github.com/zrr1999/moonsmith/blob/main/.github/workflows/ci-tests.yml)按已核对发行证明的
 SHA-256 固定同版本的 Linux x86_64 musl 归档，只运行这组小规模检查。完整样本可按以下方式串行复查；
 并行度会影响超时，不能预设与首轮相同的超时种子。
@@ -107,3 +107,63 @@ first=$(jq -sr '.[0].attempt' "$out/triple.jsonl")
 原例与尝试源码、协议、配置及每个进程状态。三方另核对无答案的请求和 `observer.json` 的原始分类。
 不能仅以 JSONL 行数或批次退出码推算完整率。将 `first` 替换为目标尝试目录即可单独重放；
 归约和注入的参数及记录格式见 [CLI 实验入口](https://github.com/zrr1999/moonsmith/blob/main/modules/cli/README.md#spore-实验入口)。
+
+## 补充实验：模式、条件证据与商余运算
+
+2026-12-23，按 [spore-spec 3f82c52](https://github.com/spore-lang/spore-spec/tree/3f82c52d5767bb104bc9d51f4a4e14666afd0b69/spec/conformance)
+的 `spore-conform list --json` 清单选取语言构造。1,261 例中，593 例检查语法接受、拒绝或结构对，
+600 例检查静态合法性，68 例指定 238 个动态绑定，没有一个指定 `main`。语法接受不表示类型合法，
+静态拒绝也不是运行失败。这里只参考规则，另写纯计算入口，不把参考的案例数算作 MoonSmith 的覆盖数。
+
+`spore-guards-v1` 在上述宿主和被测二进制上单独运行，不改变标量万例实验的分母。
+四种写法分别通过零字面量模式、具名条件、元组条件绑定或 `match` 守卫引入非零证据。
+下表按种子升序对每批原始源码直接拼接取 SHA-256。
+
+| 节点上限 | 种子 | 公开双后端首轮完整一致 | 源码 SHA-256 |
+| --- | --- | --- | --- |
+| 4 | 0–127 | 128/128 | `1c629b8f229ee1caab3715bab0697d8d91666411cba675f2edf69e0913b8f457` |
+| 48 | 0–511 | 512/512 | `a1d4d15ba2fb2fedeaaaa9bcf55b636023934f4457425755522c0daf569d9425` |
+
+另用独立的 Python 求值程序解析这 640 份源码，按词法作用域求值，条件只执行选中分支。
+除数 `d` 非零时先求 `q, r = divmod(n, abs(d))`，若 `d < 0` 则取反商，余数不变；零时只取备用值。
+计入嵌套调用，参考求值走了 214 次零分支、312 次求商和 337 次取余，其中 329 次除数为负。
+两条路径的 1,280 个输出均与预期逐字节相同。该辅助程序不随仓库分发。
+
+日常检查除[七个手写参考](https://github.com/zrr1999/moonsmith/tree/main/cases/spore-patterns)（双后端 7/7 匹配）外，
+还核对 48 节点预算下四个种子的实际输出，防止两个后端一致执行生成器写错的表达式：
+种子 0、6 遇到零除数，分别取 `-3` 和 `-9 × 14 = -126`；种子 7 对 `-9` 取余得 `7`，
+再对 `-14` 取余仍为 `7`；种子 11 的负被除数绝对值小于正除数，欧几里得商为 `-1`。
+
+受控注入使用守卫种子 0、48 节点预算和 16 个候选预算，从 25 节点降至 1 节点，独立确认和重放均保留分歧。
+
+48 节点组的前 32 份源码及七个新参考另交给开发观察器。原生与 Rust 的值均符合预期，
+自举全部报告 `Unsupported`。三方完整比较为 **0/39**，不是 39 例一致。沿用上文变量复查：
+
+```bash
+"$tool" "$SPORE" sample 0 128 4 "$out/small" spore-guards-v1
+"$tool" "$SPORE" sample 0 512 48 "$out/guards" spore-guards-v1
+"$tool" "$SPORE" regress cases/spore-patterns "$out/patterns"
+"$tool" "${observers[@]}" sample 0 32 48 "$out/observer-guards" spore-guards-v1
+"$tool" "${observers[@]}" regress cases/spore-patterns "$out/observer-patterns"
+```
+
+最后两条在该版本分别返回 3（比较未完成）、1（参考未全部匹配）。
+
+### 具名条件的证据推断候选
+
+检查零除数时还观察到一个与运行结果无关的差异。以下两个程序分别保存为独立文件，使用 `run int` 检查：
+
+```text
+fn main() -> Int { if h: false { let e: Empty = h; 9 } else { 7 } }
+```
+
+```text
+fn main() -> Int { if h: false { let e: Empty = _; 9 } else { 7 } }
+```
+
+公开 Alpha 的 `build` 和 `check` 接受显式 `h`，两条执行路径都返回 `7`；换成 `_` 均报告
+`missing_evidence`，没有执行值。开发观察器也都拒绝后一例。按保存源码分别重放，结果不变。
+按 [S-holes](https://github.com/spore-lang/spore-spec/blob/3f82c52d5767bb104bc9d51f4a4e14666afd0b69/spec/semantics.md#s-holes)
+和 [S-condition-evidence](https://github.com/spore-lang/spore-spec/blob/3f82c52d5767bb104bc9d51f4a4e14666afd0b69/spec/semantics.md#s-condition-evidence)，
+成功分支有类型归约到 `Empty` 的局部证据 `h`。这两条规则的登记状态均为 `documented`。
+此处记录的是前端推断候选，不是后端值分歧，也未把拒绝当作固定回归的正确预期。

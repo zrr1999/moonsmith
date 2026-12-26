@@ -11,7 +11,7 @@ cases/
     <case-id>/
       case.toml
       main.mbt
-  spore/
+  spore/ 或 spore-patterns/
     <case-id>/
       case.toml
       main.sp
@@ -24,10 +24,23 @@ cases/
 
 ## Spore 固定参考
 
-[Spore 案例](spore/)使用手写的纯计算程序。`case.toml` 只接受 `kind = "spore-scalar"` 和
+[标量基础组](spore/)和[模式与证据组](spore-patterns/)都使用手写的纯计算程序。`case.toml` 只接受 `kind = "spore-scalar"` 和
 `expected_stdout`，后者是带末尾 LF 的规范十进制整数或小写布尔值，例如 `"42\n"`。
 从表达式独立推导预期，不从某个被测后端复制输出。例如 `wide-square` 计算 (2⁶⁴ + 1)²，
 `capture-before-shadow` 在遮蔽前捕获 50，调用时传入 8，结果为 42。
+
+第二组参考 [Spore 语义规则](https://github.com/spore-lang/spore-spec/blob/3f82c52d5767bb104bc9d51f4a4e14666afd0b69/spec/semantics.md)，
+独立编写 `main` 和预期。分组运行，避免把自举解释器尚未支持的构造混入原来的三方基线。
+
+| 案例 | 检查点 | 预期推导 |
+| --- | --- | --- |
+| `guarded-capture` | `match` 守卫提供非零证据，闭包捕获除数 | −29 = (−6) × 5 + 1，零分支返回 1，合成 51 |
+| `tuple-shadow` | 元组条件短路，失败分支恢复外层同名绑定 | 整除得 6，余数非零和除数为零分别取外层 5、7，合成 657 |
+| `ordered-generic` | 泛型构造器、重叠模式与守卫失败后继续匹配 | 零、负数、正数和关闭分支分别得 6、2、4、0，合成 624 |
+| `recursive-digits` | 自定义归纳类型沿尾部结构递归 | 从左到右读入 3、8，得 38 |
+| `erased-remainder` | 具名条件证据传入擦除参数 | −(2⁶⁴ + 1) 除以 −7 的余数为 4，零分支取 8，合成 48 |
+| `default-record` | 记录默认模式与显式零模式 | 通过时分别取余数 3 和零分支 8，未通过时取字段 5，合成 385 |
+| `inferred-index` | 闭包读取从记录类型推断的布尔索引 | 假、真分别选择 9、4，合成 94 |
 
 [实验入口](../modules/cli/README.md#spore-实验入口)的 `regress` 逐一读取非隐藏条目，
 拒绝空集合、未知字段、无效预期和缺失或空白源码。两种模式共用同一份参考值，预期不发给被测程序。
