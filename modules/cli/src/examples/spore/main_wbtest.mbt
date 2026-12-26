@@ -43,6 +43,30 @@ async test "run and replay dispatch preserve the requested scalar protocol and c
 }
 
 ///|
+async test "batches keep every seed and incomplete observations cannot mask a difference" {
+  let base = @fs.tmpdir(prefix="spore-batch")
+  defer @host.remove_tree(base)
+  let binary = fixture(base)
+  let out = "\{base}/cases"
+  for (start, count) in [("0", "0"), ("0", "10001"), ("2147483647", "2")] {
+    @debug.assert_eq(cli([binary, "sample", start, count, "48", out]), 1)
+  }
+  assert_false(@host.exists(out))
+  // The fixture emits integers only. Seeds 1 and 2 require Boolean observations.
+  @debug.assert_eq(cli([binary, "sample", "0", "4", "48", out]), 3)
+  let seeds = []
+  for name in @host.list_directory(out) {
+    let case = @artifacts.load_spore("\{out}/\{name}")
+    seeds.push(case.generation.unwrap().seed)
+  }
+  seeds.sort()
+  @debug.assert_eq(seeds, [0, 1, 2, 3])
+  @host.write_new("\{binary}.changed", "")
+  @debug.assert_eq(cli([binary, "sample", "1", "3", "48", out]), 2)
+  @debug.assert_eq(@host.list_directory(out).length(), 7)
+}
+
+///|
 async test "compilation refusal saves an incomplete attempt, never a successful run" {
   let base = @fs.tmpdir(prefix="spore-refusal")
   defer @host.remove_tree(base)

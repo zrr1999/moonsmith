@@ -1,0 +1,165 @@
+///|
+fn arithmetic(rng : @random.Rand) -> Op {
+  match rng.int(limit=3) {
+    0 => Add
+    1 => Sub
+    _ => Mul
+  }
+}
+
+///|
+fn literal(rng : @random.Rand) -> Expr {
+  let bits = [4, 32, 64, 128, 257][rng.int(limit=5)]
+  let value = rng.bigint(bits)
+  Num(if rng.boolean() { value } else { -value })
+}
+
+///|
+// Slots below `scope` are integer locals. A function parameter is visible only in its body.
+fn grow(rng : @random.Rand, ty : Ty, scope : Int32, nodes : Int32) -> Expr {
+  if nodes < 3 {
+    if ty == Bool {
+      return Flag(rng.boolean())
+    }
+    if scope > 0 && rng.boolean() {
+      return Var(rng.int(limit=scope))
+    }
+    return literal(rng)
+  }
+  let left = 1 + rng.int(limit=nodes - 2)
+  let right = nodes - 1 - left
+  match rng.int(limit=6) {
+    0 if right >= 2 => {
+      let yes = 1 + rng.int(limit=right - 1)
+      Branch(
+        grow(rng, Bool, scope, left),
+        grow(rng, ty, scope, yes),
+        grow(rng, ty, scope, right - yes),
+      )
+    }
+    1 =>
+      Let(scope, grow(rng, Int, scope, left), grow(rng, ty, scope + 1, right))
+    2 if left >= 2 =>
+      Call(
+        Lambda(scope, Int, grow(rng, ty, scope + 1, left - 1)),
+        grow(rng, Int, scope, right),
+      )
+    _ => {
+      let op : Op = if ty == Int {
+        arithmetic(rng)
+      } else if rng.boolean() {
+        Less
+      } else {
+        Equal
+      }
+      Binary(op, grow(rng, Int, scope, left), grow(rng, Int, scope, right))
+    }
+  }
+}
+
+///|
+// Reserve the skeleton before distributing the remaining nodes to typed holes.
+fn root(rng : @random.Rand, nodes : Int32) -> Expr {
+  if nodes < 16 {
+    return grow(rng, Int, 0, nodes)
+  }
+  let initial = literal(rng)
+  let closure = Expr::Lambda(2, Int, Binary(arithmetic(rng), Var(0), Var(2)))
+  let body : Expr = match rng.int(limit=5) {
+    // Capture the old x0, then pass its replacement through the same closure twice.
+    0 =>
+      Let(
+        1,
+        closure,
+        Let(
+          0,
+          grow(rng, Int, 1, nodes - 15),
+          Binary(arithmetic(rng), Call(Var(1), Var(0)), Call(Var(1), Var(0))),
+        ),
+      )
+    1 =>
+      Call(
+        Lambda(
+          1,
+          Arrow(Int, Int),
+          Call(Var(1), Call(Var(1), grow(rng, Int, 1, nodes - 12))),
+        ),
+        closure,
+      )
+    2 => {
+      let a = 1 + rng.int(limit=nodes - 10)
+      let curried = Expr::Lambda(
+        1,
+        Int,
+        Lambda(2, Int, Binary(Sub, Var(1), Var(2))),
+      )
+      Call(
+        Call(curried, grow(rng, Int, 1, a)),
+        grow(rng, Int, 1, nodes - 9 - a),
+      )
+    }
+    3 => grow(rng, Bool, 1, nodes - 2)
+    _ => grow(rng, Int, 1, nodes - 2)
+  }
+  Let(0, initial, body)
+}
+
+///|
+fn Expr::children(self : Expr) -> Array[Expr] {
+  match self {
+    Num(_) | Flag(_) | Var(_) => []
+    Lambda(_, _, body) => [body]
+    Binary(_, a, b) | Call(a, b) | Let(_, a, b) => [a, b]
+    Branch(c, a, b) => [c, a, b]
+  }
+}
+
+///|
+fn Expr::shape(self : Expr) -> (Int32, Int32) {
+  let mut nodes = 1
+  let mut depth = 0
+  for child in self.children() {
+    let (size, height) = child.shape()
+    nodes += size
+    depth = depth.max(height + 1)
+  }
+  (nodes, depth)
+}
+
+///|
+pub fn synthesize(
+  seed : Int32,
+  max_nodes~ : Int32,
+) -> (Program, @contracts.GenerationRecord) raise {
+  guard max_nodes >= 1 && max_nodes <= 96 else {
+    fail("Spore node budget must be between 1 and 96")
+  }
+  let bytes = Bytes::makei(32, i => {
+    if i < 4 {
+      (seed >> (i * 8)).to_byte()
+    } else {
+      0
+    }
+  })
+  let body = root(@random.Rand::chacha8(seed=bytes), max_nodes)
+  guard body.check() is Some(program) else {
+    fail("ill-typed Spore program at seed \{seed}")
+  }
+  let (nodes, depth) = body.shape()
+  guard nodes <= max_nodes else {
+    fail("Spore node budget exceeded at seed \{seed}")
+  }
+  (
+    program,
+    {
+      generator: "spore-scalar-v1",
+      seed,
+      max_nodes,
+      max_depth: max_nodes - 1,
+      max_attempts: 1,
+      construction_attempts: 1,
+      nodes,
+      depth,
+    },
+  )
+}

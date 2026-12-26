@@ -31,9 +31,38 @@ async fn dispatch(args : ArrayView[String]) -> Int32 {
         ),
       )
     }
+    [binary, "sample", start, count, nodes, base] => {
+      let start = @string.parse_int(start)
+      let count = @string.parse_int(count)
+      let max_nodes = @string.parse_int(nodes)
+      guard count > 0 && count <= 10000 && start <= 2147483647 - (count - 1) else {
+        fail("invalid Spore seed range")
+      }
+      let target = @spore_cli.identify(binary)
+      let mut status = 0
+      for i = 0; i < count; i = i + 1 {
+        let (program, generation) = @model.synthesize(start + i, max_nodes~)
+        let code = report(
+          @app.run_spore(
+            target,
+            base,
+            program.emit(),
+            program.result,
+            generation~,
+          ),
+        )
+        if code == 2 || status == 0 {
+          status = code
+        }
+      }
+      status
+    }
     [binary, "replay", directory] =>
       report(@app.replay_spore(@spore_cli.identify(binary), directory))
-    _ => fail("expected SPORE run int|bool FILE OUTPUT or SPORE replay CASE")
+    _ =>
+      fail(
+        "expected SPORE followed by run int|bool FILE OUTPUT, sample SEED COUNT NODES OUTPUT or replay CASE",
+      )
   }
 }
 

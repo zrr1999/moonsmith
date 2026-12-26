@@ -13,3 +13,7 @@ description = "Pure Spore program model and observation protocols for MoonSmith"
 source = "src"
 
 preferred_target = "native"
+
+import {
+  "zrr1999/moonsmith-contracts@0.0.1",
+}
